@@ -6,10 +6,15 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { pauseAmbient, playAmbient, resumeAmbient, stopAmbient, type TrackId } from '@/lib/ambient';
 
 const TAG = 'reading-session';
+// Deactivation waits for activation to settle: finishing a session right after starting
+// it used to reject with "wake lock has not activated yet".
+let pending: Promise<unknown> = Promise.resolve();
 const awake = (on: boolean) => {
   try {
-    if (on) void activateKeepAwakeAsync(TAG).catch(() => {});
-    else void deactivateKeepAwake(TAG);
+    pending = pending
+      .catch(() => undefined)
+      .then(() => (on ? activateKeepAwakeAsync(TAG) : deactivateKeepAwake(TAG)))
+      .catch(() => undefined);
   } catch {
     // The screen may still dim; the timer keeps counting from timestamps either way.
   }
