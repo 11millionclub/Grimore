@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
@@ -34,11 +34,18 @@ export function Hangman({ state, onGuess, onHint, busy }: { state: GameState; on
   const solved = state.attempt?.status === 'won';
   const words = maskWords(mask);
   const longest = Math.max(...words.map((w) => w.length), 1);
-  const tile = Math.max(20, Math.min(40, Math.floor((Math.min(width, 520) - 48) / Math.max(longest, 8)) - 6));
+  // Sized from the space the game really has (measured), not the window.
+  const [measured, setMeasured] = useState(0);
+  const avail = measured || Math.min(width, 520) - spacing.base * 2;
+  // Words wrap as whole units; the longest word must fit on one line.
+  const gap = avail < 340 ? 3 : 5;
+  const tile = Math.max(12, Math.min(40, Math.floor((avail - (longest - 1) * gap) / Math.max(longest, 6))));
   const letters = mask.replace(/[^A-Za-zÀ-ÿ_]/g, '').length;
-  const keyW = Math.min(34, Math.floor((Math.min(width, 520) - 32 - 9 * 6) / 10));
+  const keyGap = avail < 320 ? 4 : 6;
+  const keyW = Math.min(34, Math.floor((avail - 9 * keyGap) / 10));
   return (
     <View style={{ flex: 1, paddingHorizontal: spacing.base }}>
+      <View onLayout={(e) => setMeasured(e.nativeEvent.layout.width)} style={{ alignSelf: 'stretch', height: 0 }} />
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.base }}>
         {Array.from({ length: 6 }).map((_, i) => (
           <Candle key={i} lit={i < 6 - misses} />
@@ -48,9 +55,9 @@ export function Hangman({ state, onGuess, onHint, busy }: { state: GameState; on
         {['Title', state.payload.genre, state.payload.year, `${letters} letters`].filter(Boolean).join(' · ')}
       </Text>
 
-      <View style={{ marginTop: 'auto', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: spacing.sm, columnGap: spacing.base }}>
+      <View testID="hangman-mask" style={{ marginTop: 'auto', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: spacing.sm, columnGap: Math.max(8, tile * 0.5) }}>
         {words.map((w, wi) => (
-          <View key={wi} style={{ flexDirection: 'row', gap: 5 }}>
+          <View key={wi} testID="hangman-word" style={{ flexDirection: 'row', gap, flexShrink: 0 }}>
             {w.map((ch, i) => {
               const blank = ch === '_';
               const letter = /[A-Za-zÀ-ÿ]/.test(ch) || blank;
@@ -60,7 +67,7 @@ export function Hangman({ state, onGuess, onHint, busy }: { state: GameState; on
                   style={{
                     width: letter ? tile : tile * 0.5,
                     height: tile * 1.4,
-                    borderRadius: 10,
+                    borderRadius: Math.min(10, tile / 4),
                     borderBottomWidth: letter ? 2 : 0,
                     borderBottomColor: solved ? colors.good : blank ? colors.lineStrong : colors.accent,
                     backgroundColor: !letter ? 'transparent' : solved ? colors.goodSoft : blank ? colors.surface2 : colors.surface,
@@ -93,7 +100,7 @@ export function Hangman({ state, onGuess, onHint, busy }: { state: GameState; on
 
       <View style={{ marginTop: 'auto', paddingTop: spacing.lg, gap: spacing.sm }}>
         {ROWS.map((r) => (
-          <View key={r} style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+          <View key={r} style={{ flexDirection: 'row', justifyContent: 'center', gap: keyGap }}>
             {r.split('').map((l) => {
               const used = guessed.has(l);
               const hit = used && letterInMask(mask, l);
@@ -104,9 +111,9 @@ export function Hangman({ state, onGuess, onHint, busy }: { state: GameState; on
                   disabled={done || busy}
                   accessibilityState={{ disabled: used || done }}
                   onPress={() => !used && onGuess(l)}
-                  style={{ width: keyW, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: hit ? colors.accent : used ? 'transparent' : colors.surface2 }}
+                  style={{ width: keyW, height: 48, borderRadius: Math.min(8, keyW / 4), alignItems: 'center', justifyContent: 'center', backgroundColor: hit ? colors.accent : used ? 'transparent' : colors.surface2 }}
                 >
-                  <Text style={{ fontFamily: fonts.semibold, fontSize: 16, textDecorationLine: used && !hit ? 'line-through' : 'none' }} color={hit ? colors.onAccent : used ? colors.faint : colors.ink}>
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: keyW < 26 ? 14 : 16, textDecorationLine: used && !hit ? 'line-through' : 'none' }} color={hit ? colors.onAccent : used ? colors.faint : colors.ink}>
                     {l}
                   </Text>
                 </Press>
