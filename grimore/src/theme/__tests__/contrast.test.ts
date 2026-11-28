@@ -2,12 +2,13 @@
  * Fails when any theme colour pair is below WCAG AA: 4.5:1 for body text,
  * 3:1 for large text, icons and ornaments. Run alone with `npm run contrast`.
  */
-jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
-
 import { GENRES, barColors, type Scheme } from '../app-themes';
 import { contrast } from '../contrast';
 import { HOUSE_IDS, houseInk, houseTokens } from '../houses';
 import { storyFields } from '../story';
+
+// Hoisted above the imports by babel-jest: the theme store persists to AsyncStorage.
+jest.mock('@react-native-async-storage/async-storage', () => jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
 type Pair = { name: string; fg: string; bg: string; min: number; base?: string };
 

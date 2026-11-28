@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { CaretRightIcon, CoinsIcon, TrophyIcon } from '@/components/icons';
+import { HouseName } from '@/components/house-name';
 import { Sigil } from '@/components/sigil';
 import { Press, Text } from '@/components/ui';
 import { useMyHouse } from '@/hooks/queries';
@@ -21,6 +22,7 @@ export function HouseCupCard() {
   const standings = useQuery({ queryKey: ['standings'], queryFn: () => getStandings(), staleTime: 20_000, refetchInterval: 60_000 });
   const rows = standings.data?.length ? standings.data : HOUSE_IDS.map((house) => ({ house, perMember: 0 }));
   const lead = standings.data?.find((r) => r.perMember > 0);
+  const narrow = useWindowDimensions().width < 360;
   return (
     <Press
       accessibilityRole="button"
@@ -33,27 +35,35 @@ export function HouseCupCard() {
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <TrophyIcon size={20} weight="fill" color={colors.gold} />
-        <Text variant="h2" style={{ flex: 1, fontSize: 15 }}>
+        <Text variant="h2" style={{ flex: 1, fontSize: 15 }} numberOfLines={1}>
           {t('cup.title')}
         </Text>
-        <Text variant="caption" tone="muted">
+        <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
           {lead ? t('cup.leading', { house: HOUSE_NAMES[lead.house] }) : ''}
         </Text>
         <CaretRightIcon size={14} color={colors.muted} />
       </View>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+      {/* Four tiles in a row; on narrow phones (< 360 px) a 2 x 2 grid so every name fits. */}
+      <View testID="cup-tiles" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {rows.map((r) => {
           const tk = themedHouse(r.house, colors);
           const me = r.house === mine.data?.house;
+          const fg = me ? tk.onPrimary : colors.ink;
           return (
-            <View key={r.house} style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: radius.tile, backgroundColor: me ? tk.primary : colors.surface2 }}>
+            <View
+              key={r.house}
+              style={[
+                { alignItems: 'center', gap: 2, paddingVertical: 6, paddingHorizontal: 4, borderRadius: radius.tile, backgroundColor: me ? tk.primary : colors.surface2, minWidth: 0 },
+                narrow ? { flexBasis: '46%', flexGrow: 1, flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.sm } : { flex: 1 },
+              ]}
+            >
               <Sigil house={r.house} size={20} color={me ? tk.onPrimary : tk.ink} label={false} />
-              <Text style={{ fontFamily: fonts.bold, fontSize: 13, fontVariant: ['tabular-nums'] }} color={me ? tk.onPrimary : colors.ink}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 13, fontVariant: ['tabular-nums'] }} color={fg}>
                 {r.perMember}
               </Text>
-              <Text variant="micro" color={me ? tk.onPrimary : colors.muted}>
-                {HOUSE_NAMES[r.house].toUpperCase()}
-              </Text>
+              <View style={narrow ? { flex: 1, minWidth: 0 } : { alignSelf: 'stretch' }}>
+                <HouseName house={r.house} size={12} min={8} display={false} align={narrow ? 'left' : 'center'} color={me ? tk.onPrimary : colors.muted} />
+              </View>
             </View>
           );
         })}

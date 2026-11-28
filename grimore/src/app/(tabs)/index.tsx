@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
@@ -37,6 +37,10 @@ export default function Home() {
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
   const month = new Date().getMonth();
   const monthPages = stats.data?.pagesByMonth[month] ?? 0;
+  const [rowWidth, setRowWidth] = useState(0);
+  const many = (reading.data?.length ?? 0) > 1;
+  const full = Math.max(0, rowWidth - spacing.lg * 2);
+  const cardWidth = rowWidth ? (many ? full - 28 : full) : 300;
   const refresh = () => Promise.all([reading.refetch(), goal.refetch(), streak.refetch(), feed.refetch(), games.refetch(), stats.refetch(), unread.refetch()]);
 
   return (
@@ -68,12 +72,15 @@ export default function Home() {
           </Press>
         </View>
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={312} decelerationRate="fast" contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
+        // One book: a full-width card like the rest of the page. Several: each card is the full
+        // content width (with a peek of the next) and the row snaps card by card.
+        <View onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)} testID="reading-row">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEnabled={many} snapToInterval={many ? cardWidth + spacing.md : undefined} snapToAlignment="start" decelerationRate="fast" contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
           {(reading.data ?? []).map((r, i) => {
             const { pct, label } = progressOf(r);
             return (
               <Stagger key={r.id} i={i}>
-                <View style={{ width: 300, backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.base }}>
+                <View testID="reading-card" style={{ width: cardWidth, backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.base }}>
                   <Press accessibilityRole="button" accessibilityLabel={`Open ${r.book.title}`} onPress={() => router.push({ pathname: '/book/[id]', params: { id: r.book.id } })} style={{ flexDirection: 'row', gap: spacing.base }}>
                     <Cover uri={r.book.cover_url} title={r.book.title} author={r.book.authors} width={76} />
                     <View style={{ flex: 1, minWidth: 0 }}>
@@ -107,6 +114,7 @@ export default function Home() {
             );
           })}
         </ScrollView>
+        </View>
       )}
 
       <View style={{ flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg, marginTop: spacing.md }}>
@@ -138,21 +146,21 @@ export default function Home() {
       </View>
 
       <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.md }}>
-        <Press onPress={() => router.push({ pathname: '/wrapped', params: { period: 'month' } })} style={{ overflow: 'hidden', borderRadius: radius.card, backgroundColor: colors.accent, padding: spacing.lg }}>
-          <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.12)', 'rgba(0,0,0,0.18)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', inset: 0 }} />
+        {/* Follows the theme: a card in the theme's own surface, gilt rings and accent arrow. */}
+        <Press testID="home-codex" onPress={() => router.push({ pathname: '/wrapped', params: { period: 'month' } })} style={{ overflow: 'hidden', borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, padding: spacing.lg }}>
           <View pointerEvents="none" style={{ position: 'absolute', right: -60, top: -70, width: 200, height: 200, borderRadius: 100, borderWidth: 1, borderColor: colors.gold, opacity: 0.45 }} />
           <View pointerEvents="none" style={{ position: 'absolute', right: -24, top: -34, width: 128, height: 128, borderRadius: 64, borderWidth: 1, borderColor: colors.gold, opacity: 0.3 }} />
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.base }}>
             <View style={{ flex: 1 }}>
-              <Text variant="small" tone="onAccent" style={{ fontFamily: fonts.semibold, opacity: 0.8 }}>
+              <Text variant="small" tone="muted" style={{ fontFamily: fonts.semibold }}>
                 {monthName(month)} · Readers Codex
               </Text>
-              <Text tone="onAccent" style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 31, marginTop: 4 }}>
+              <Text style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 34, marginTop: 4 }}>
                 {monthPages ? `${fmt(monthPages)} pages.\nYour month, told.` : 'Your month,\ntold in pages.'}
               </Text>
             </View>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onAccent, alignItems: 'center', justifyContent: 'center' }}>
-              <ArrowRightIcon size={20} weight="bold" color={colors.accent} />
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <ArrowRightIcon size={20} weight="bold" color={colors.onAccent} />
             </View>
           </View>
         </Press>

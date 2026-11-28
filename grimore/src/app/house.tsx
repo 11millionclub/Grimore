@@ -5,6 +5,7 @@ import { Alert, Platform, View } from 'react-native';
 
 import { ReaderMarks } from '@/components/house-badge';
 import { CaretRightIcon, TrophyIcon, UsersThreeIcon } from '@/components/icons';
+import { HouseName } from '@/components/house-name';
 import { Sigil } from '@/components/sigil';
 import { Toggle } from '@/components/switch';
 import { Btn, Press, Row, Group, Screen, SectionHead, Text, toast } from '@/components/ui';
@@ -93,9 +94,9 @@ export function HouseView({ embedded = false }: { embedded?: boolean }) {
     <>
       <View style={{ marginHorizontal: spacing.lg, borderRadius: radius.card, backgroundColor: tk.primary, padding: spacing.xl, alignItems: 'center' }}>
         <Sigil house={h} size={84} color={tk.onPrimary} />
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 32, lineHeight: 40, marginTop: spacing.md }} color={tk.onPrimary}>
-          {HOUSE_NAMES[h]}
-        </Text>
+        <View accessibilityRole="header" style={{ alignSelf: 'stretch', marginTop: spacing.md }}>
+          <HouseName house={h} size={32} min={18} align="center" color={tk.onPrimary} />
+        </View>
         <Text variant="quote" align="center" color={tk.onPrimary} style={{ marginTop: spacing.sm }}>
           “{t(`houses.${h}.motto`)}”
         </Text>

@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { CaretRightIcon } from '@/components/icons';
 import { PointsLink } from '@/components/house-cup-card';
+import { HouseName } from '@/components/house-name';
 import { Sigil } from '@/components/sigil';
 import { Press, Screen, SectionHead, Skeleton, Text } from '@/components/ui';
 import { useMyHouse } from '@/hooks/queries';
@@ -91,9 +92,7 @@ export function HouseCupView({ embedded = false }: { embedded?: boolean }) {
                     <Sigil house={r.house} size={24} color={tk.onPrimary} label={false} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ fontFamily: fonts.display, fontSize: 19 }} color={tk.ink}>
-                      {HOUSE_NAMES[r.house]}
-                    </Text>
+                    <HouseName house={r.house} size={19} color={tk.ink} />
                     <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surface2, marginTop: 4, overflow: 'hidden' }}>
                       <View style={{ width: `${top ? Math.max(4, (r.perMember / top) * 100) : 4}%`, height: '100%', backgroundColor: tk.primary }} />
                     </View>

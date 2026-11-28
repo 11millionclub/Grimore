@@ -35,7 +35,7 @@ export function HouseBadge({ house, size = 18, named = false, link = false }: { 
     >
       <Sigil house={house} size={size * 0.8} color={tk.onPrimary} label={false} />
       {named ? (
-        <Text style={{ fontFamily: fonts.displayMedium, fontSize: Math.max(10, size * 0.6), lineHeight: size }} color={tk.onPrimary}>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.displayMedium, fontSize: Math.max(10, size * 0.6), lineHeight: size, flexShrink: 1 }} color={tk.onPrimary}>
           {HOUSE_NAMES[house]}
         </Text>
       ) : null}

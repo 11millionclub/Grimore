@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ViewShot, { type ViewShotRef } from 'react-native-view-shot';
 
 import { AppWindowIcon, FlagBannerIcon, IdentificationBadgeIcon, PaletteIcon, SquaresFourIcon, StickerIcon, type IconProps } from '@/components/icons';
+import { HouseName } from '@/components/house-name';
 import { Sigil } from '@/components/sigil';
 import { Avatar, Btn, Text } from '@/components/ui';
 import { useMyProfile } from '@/hooks/queries';
@@ -127,9 +128,9 @@ export function Reveal({ house, scores, onContinue }: { house: HouseId; scores: 
             <Text align="center" variant="body" color={tk.onPrimary}>
               {t('sorting.reveal.welcome')}
             </Text>
-            <Text accessibilityRole="header" align="center" style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 48 }} color={tk.onPrimary}>
-              {HOUSE_NAMES[house]}
-            </Text>
+            <View accessibilityRole="header">
+              <HouseName house={house} size={40} min={20} align="center" color={tk.onPrimary} />
+            </View>
             <Text align="center" variant="quote" color={tk.onPrimary} style={{ marginTop: spacing.base }}>
               “{t(`houses.${house}.motto`)}”
             </Text>
@@ -233,9 +234,7 @@ function ShareCard({ house, rows, handle, width, height }: { house: HouseId; row
       </Text>
       <View style={{ alignItems: 'center', gap: 12 }}>
         <Sigil house={house} size={height > width ? 140 : 110} color={tk.onPrimary} label={false} />
-        <Text style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 48 }} color={tk.onPrimary}>
-          {HOUSE_NAMES[house]}
-        </Text>
+        <HouseName house={house} size={40} min={20} align="center" color={tk.onPrimary} />
         <Text variant="quote" align="center" color={tk.onPrimary}>
           “{t(`houses.${house}.motto`)}”
         </Text>

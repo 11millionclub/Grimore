@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
 import { CaretRightIcon } from '@/components/icons';
+import { HouseName } from '@/components/house-name';
 import { Sigil } from '@/components/sigil';
 import { Press, Text, toast } from '@/components/ui';
 import { useTranslation } from '@/i18n';
@@ -130,9 +131,7 @@ function Intro({ onBegin }: { onBegin: () => void }) {
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: houseTokens[h].primary, alignItems: 'center', justifyContent: 'center' }}>
               <Sigil house={h} size={32} color={houseTokens[h].onPrimary} label={false} />
             </View>
-            <Text variant="caption" align="center">
-              {HOUSE_NAMES[h]}
-            </Text>
+            <HouseName house={h} size={12} min={9} display={false} align="center" />
           </Animated.View>
         ))}
       </View>
@@ -243,9 +242,7 @@ function MultiTie({ tied, scores, onPick }: { tied: HouseId[]; scores: Scores; o
                   <Sigil house={h} size={26} color={tk.onPrimary} label={false} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: fonts.display, fontSize: 21 }} color={tk.ink}>
-                    {HOUSE_NAMES[h]}
-                  </Text>
+                  <HouseName house={h} size={21} color={tk.ink} />
                   <Text variant="small" style={{ fontStyle: 'italic' }}>
                     “{t(`houses.${h}.motto`)}”
                   </Text>
@@ -276,9 +273,9 @@ export function Percentages({ rows, onDark }: { rows: { house: HouseId; pct: num
       {rows.map((r) => (
         <View key={r.house} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Sigil house={r.house} size={16} color={onDark ?? houseInk(r.house, colors)} label={false} />
-          <Text variant="caption" style={{ width: 84 }} color={onDark}>
-            {HOUSE_NAMES[r.house]}
-          </Text>
+          <View style={{ width: 84 }}>
+            <HouseName house={r.house} size={12} min={9} display={false} color={onDark} />
+          </View>
           <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.surface2, overflow: 'hidden' }}>
             <View style={{ width: `${r.pct}%`, height: '100%', backgroundColor: houseTokens[r.house].primary }} />
           </View>
