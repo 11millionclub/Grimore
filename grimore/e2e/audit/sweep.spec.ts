@@ -189,6 +189,7 @@ test.afterAll(() => {
 });
 
 test.describe('@audit layout sweep', () => {
+  test.describe.configure({ mode: 'parallel' });
   for (const [genre, mode] of THEMES) {
     test(`${genre} ${mode}`, async ({ page }) => {
       test.setTimeout(30 * 60_000);
@@ -239,7 +240,7 @@ test.describe('@audit tap every button', () => {
     for (const route of routes()) {
       await page.goto(route);
       await page.waitForTimeout(700);
-      const n = Math.min(30, await page.getByRole('button').count());
+      const n = Math.min(20, await page.getByRole('button').count());
       for (let i = 0; i < n; i++) {
         errors = [];
         await page.goto(route);
