@@ -3,7 +3,6 @@
  * uses them. Prints anything it cannot place (module-level use, expression-bodied arrows). */
 const ts = require('typescript');
 const fs = require('fs');
-const path = require('path');
 
 const files = process.argv.slice(2);
 for (const file of files) {

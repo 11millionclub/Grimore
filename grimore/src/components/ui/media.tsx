@@ -29,6 +29,13 @@ export function Cover({
   const { colors, fonts } = useTheme();
   const [failed, setFailed] = useState(false);
   const height = Math.round(width * 1.5);
+  // Placeholder title: small enough that the longest word fits the cover's width, so
+  // words wrap whole and are never split (up to about 0.75 em per letter in the widest theme fonts).
+  const pad = Math.max(5, width * 0.08);
+  const inner = width - pad * 2;
+  const longestOf = (s: string) => Math.max(1, ...s.split(/\s+/).map((w) => w.length));
+  const titleSize = Math.max(5, Math.min(15, width / 6, inner / (longestOf(title) * 0.75)));
+  const authorSize = Math.max(5, Math.min(10, width / 9, inner / (longestOf(author ?? '') * 0.7)));
   return (
     <View
       accessible
@@ -36,19 +43,19 @@ export function Cover({
       accessibilityLabel={`Cover of ${title}`}
       style={[
         { width, height, borderRadius: radius.cover, backgroundColor: colors.surface2, overflow: 'hidden' },
-        shadow && { shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+        shadow && { shadowColor: colors.shadow, shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
         style,
       ]}
     >
       {uri && !failed ? (
         <Image source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={250} onError={() => setFailed(true)} recyclingKey={uri} />
       ) : (
-        <View style={{ flex: 1, padding: Math.max(5, width * 0.08), justifyContent: 'space-between', backgroundColor: colors.surface3 }}>
-          <Text numberOfLines={4} style={{ fontFamily: fonts.serifBold, fontSize: Math.max(9, Math.min(15, width / 6)), lineHeight: Math.max(11, Math.min(17, width / 5.2)) }}>
+        <View style={{ flex: 1, padding: pad, justifyContent: 'space-between', backgroundColor: colors.surface3 }}>
+          <Text numberOfLines={4} style={{ fontFamily: fonts.serifBold, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.15) }}>
             {title}
           </Text>
           {author ? (
-            <Text numberOfLines={2} tone="muted" style={{ fontFamily: fonts.regular, fontSize: Math.max(7, Math.min(10, width / 9)) }}>
+            <Text numberOfLines={2} tone="muted" style={{ fontFamily: fonts.regular, fontSize: authorSize }}>
               {author}
             </Text>
           ) : null}
@@ -56,7 +63,7 @@ export function Cover({
       )}
       <View
         pointerEvents="none"
-        style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 3, backgroundColor: 'rgba(0,0,0,0.12)' }}
+        style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 3, backgroundColor: colors.line }}
       />
       <View pointerEvents="none" style={{ position: 'absolute', inset: 0, borderRadius: radius.cover, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }} />
     </View>

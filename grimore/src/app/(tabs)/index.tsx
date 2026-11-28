@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { AppActions } from '@/components/app-actions';
 import { PostCard, Ring } from '@/components/feed';
@@ -39,8 +39,9 @@ export default function Home() {
   const monthPages = stats.data?.pagesByMonth[month] ?? 0;
   const [rowWidth, setRowWidth] = useState(0);
   const many = (reading.data?.length ?? 0) > 1;
-  const full = Math.max(0, rowWidth - spacing.lg * 2);
-  const cardWidth = rowWidth ? (many ? full - 28 : full) : 300;
+  const win = useWindowDimensions();
+  const full = Math.max(0, (rowWidth || win.width) - spacing.lg * 2);
+  const cardWidth = many ? full - 28 : full;
   const refresh = () => Promise.all([reading.refetch(), goal.refetch(), streak.refetch(), feed.refetch(), games.refetch(), stats.refetch(), unread.refetch()]);
 
   return (
@@ -74,7 +75,7 @@ export default function Home() {
       ) : (
         // One book: a full-width card like the rest of the page. Several: each card is the full
         // content width (with a peek of the next) and the row snaps card by card.
-        <View onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)} testID="reading-row">
+        <View onLayout={(e) => e.nativeEvent.layout.width > 0 && setRowWidth(e.nativeEvent.layout.width)} testID="reading-row">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEnabled={many} snapToInterval={many ? cardWidth + spacing.md : undefined} snapToAlignment="start" decelerationRate="fast" contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
           {(reading.data ?? []).map((r, i) => {
             const { pct, label } = progressOf(r);

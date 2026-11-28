@@ -108,6 +108,10 @@ function SpineView({ s, scale, legible, left, top, row, onHold }: { s: Spine; sc
   const { fonts } = useTheme();
   const w = s.w * scale;
   const h = s.h * scale;
+  // Spine title: capped by the spine's thickness, and small enough that its longest word
+  // fits the spine's length (up to about 0.75 em per letter), so words are never split.
+  const longest = Math.max(1, ...spineTitle(s.book.title).split(/\s+/).map((x) => x.length));
+  const spineSize = Math.max(5, Math.min(w >= 30 ? w * 0.36 : w * 0.52, 13, (h * 0.78 - 10) / (longest * 0.75)));
   const cover = s.book.cover_url;
   return (
     <Press
@@ -132,7 +136,7 @@ function SpineView({ s, scale, legible, left, top, row, onHold }: { s: Spine; sc
       {legible ? (
         <View style={{ position: 'absolute', width: h * 0.78, height: w * 0.9, left: (w - h * 0.78) / 2, top: (h - w * 0.9) / 2, transform: [{ rotate: '-90deg' }], alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ backgroundColor: cover ? 'rgba(16,13,11,0.62)' : 'transparent', paddingHorizontal: 3, borderRadius: 2, maxWidth: '100%' }}>
-            <Text numberOfLines={w >= 30 ? 2 : 1} style={{ fontFamily: fonts.serifBold, fontSize: Math.min(w >= 30 ? w * 0.36 : w * 0.52, 13), lineHeight: Math.min(w >= 30 ? w * 0.4 : w * 0.8, 15), color: cover ? GILT.champagne : s.bind.ink, letterSpacing: 0.2, textAlign: 'center' }}>
+            <Text numberOfLines={w >= 30 ? 2 : 1} style={{ fontFamily: fonts.serifBold, fontSize: spineSize, lineHeight: Math.round(spineSize * 1.12), color: cover ? GILT.champagne : s.bind.ink, letterSpacing: 0.2, textAlign: 'center' }}>
               {spineTitle(s.book.title)}
             </Text>
           </View>

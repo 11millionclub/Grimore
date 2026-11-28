@@ -346,7 +346,7 @@ function Grid({ children }: { children: ReactNode }) {
 function ShopTile({ item, owned, active, onPress, tag, status, children }: { item: CornerItem; owned: boolean; active: boolean; onPress: () => void; tag?: string; status?: string; children: ReactNode }) {
   const { colors, fonts } = useTheme();
   return (
-    <Press onPress={onPress} accessibilityState={{ selected: active }} accessibilityLabel={`${item.name}${item.price_cents && !owned ? `, ${money(item.price_cents)}` : ''}`} style={{ width: '31.5%' }}>
+    <Press onPress={onPress} accessibilityState={{ selected: active }} aria-selected={active} accessibilityLabel={`${item.name}${item.price_cents && !owned ? `, ${money(item.price_cents)}` : ''}`} style={{ width: '31.5%' }}>
       <View style={{ borderRadius: 16, padding: 4, borderWidth: 2, borderColor: active ? colors.accent : 'transparent' }}>{children}</View>
       {tag ? (
         <View style={{ position: 'absolute', left: 10, top: 10, borderRadius: radius.full, backgroundColor: colors.accent, paddingHorizontal: 6, paddingVertical: 2 }}>
