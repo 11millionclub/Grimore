@@ -30,12 +30,12 @@ export function Cover({
   const [failed, setFailed] = useState(false);
   const height = Math.round(width * 1.5);
   // Placeholder title: small enough that the longest word fits the cover's width, so
-  // words wrap whole and are never split (up to about 0.75 em per letter in the widest theme fonts).
+  // words wrap whole and are never split (up to about 0.85 em per letter in the widest theme fonts).
   const pad = Math.max(5, width * 0.08);
   const inner = width - pad * 2;
   const longestOf = (s: string) => Math.max(1, ...s.split(/\s+/).map((w) => w.length));
-  const titleSize = Math.max(5, Math.min(15, width / 6, inner / (longestOf(title) * 0.75)));
-  const authorSize = Math.max(5, Math.min(10, width / 9, inner / (longestOf(author ?? '') * 0.7)));
+  const titleSize = Math.max(5, Math.min(15, width / 6, inner / (longestOf(title) * 0.85)));
+  const authorSize = Math.max(5, Math.min(10, width / 9, inner / (longestOf(author ?? '') * 0.8)));
   return (
     <View
       accessible
@@ -55,7 +55,7 @@ export function Cover({
             {title}
           </Text>
           {author ? (
-            <Text numberOfLines={2} tone="muted" style={{ fontFamily: fonts.regular, fontSize: authorSize }}>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: authorSize }}>
               {author}
             </Text>
           ) : null}
@@ -90,7 +90,7 @@ export function Avatar({ uri, name, size = 36, ring }: { uri?: string | null; na
       ) : uri ? (
         <Image source={{ uri }} style={{ width: size, height: size }} contentFit="cover" transition={200} />
       ) : (
-        <Text style={{ fontFamily: fonts.semibold, fontSize: size * 0.38 }} tone="muted">
+        <Text style={{ fontFamily: fonts.semibold, fontSize: size * 0.38 }}>
           {initials || '?'}
         </Text>
       )}

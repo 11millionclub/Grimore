@@ -109,9 +109,9 @@ function SpineView({ s, scale, legible, left, top, row, onHold }: { s: Spine; sc
   const w = s.w * scale;
   const h = s.h * scale;
   // Spine title: capped by the spine's thickness, and small enough that its longest word
-  // fits the spine's length (up to about 0.75 em per letter), so words are never split.
+  // fits the spine's length (up to about 0.95 em per letter, wide theme fonts included), so words are never split.
   const longest = Math.max(1, ...spineTitle(s.book.title).split(/\s+/).map((x) => x.length));
-  const spineSize = Math.max(5, Math.min(w >= 30 ? w * 0.36 : w * 0.52, 13, (h * 0.78 - 10) / (longest * 0.75)));
+  const spineSize = Math.max(5, Math.min(w >= 30 ? w * 0.36 : w * 0.52, 13, (h * 0.78 - 12) / (longest * 0.95)));
   const cover = s.book.cover_url;
   return (
     <Press
