@@ -55,13 +55,17 @@ test.describe('@mock signed-in app', () => {
     await expect(page.getByText('Write a review')).toBeVisible();
   });
 
-  test('corner editor marks paid items and keeps payments off', async ({ page }) => {
+  test('Customise toggles off a selected item and offers no banners', async ({ page }) => {
     await page.goto('/corner/edit');
     await expect(page.getByText('My Grimore').first()).toBeVisible();
-    await page.getByText('Holographic').click();
-    await expect(page.getByText(/Holographic · €1\.99/)).toBeVisible();
-    await page.getByText(/Holographic · €1\.99/).click();
-    await expect(page.getByText('Coming soon')).toBeVisible();
+    // The saved Gold frame is shown as selected; tapping it again goes back to the default.
+    const gold = page.getByRole('button', { name: /^Gold/ });
+    await expect(gold).toHaveAttribute('aria-selected', 'true');
+    await gold.click();
+    await expect(gold).not.toHaveAttribute('aria-selected', 'true');
+    // Banner themes, stickers and the House tab are gone.
+    await expect(page.getByText('Theme', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Name and stickers')).toHaveCount(0);
   });
 
   test('import offers Kindle and Kobo alongside the CSV exports', async ({ page }) => {

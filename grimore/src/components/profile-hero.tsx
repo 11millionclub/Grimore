@@ -64,7 +64,8 @@ export function ProfileHero({
   return (
     <View style={{ backgroundColor: colors.bg }}>
       <View style={{ height: BANNER, overflow: 'hidden' }}>
-        <Image source={look.banner_url ? { uri: look.banner_url } : SCENES[scene].image} style={{ position: 'absolute', inset: 0 }} contentFit="cover" contentPosition={look.banner_url ? 'center' : 'top'} accessibilityIgnoresInvertColors />
+        {/* Community banners are no longer worn here: the reader's library room is the header. */}
+        <Image source={SCENES[scene].image} style={{ position: 'absolute', inset: 0 }} contentFit="cover" contentPosition="top" accessibilityIgnoresInvertColors />
         <LinearGradient colors={['rgba(16,13,11,0.15)', 'rgba(16,13,11,0.35)', colors.bg]} locations={[0, 0.55, 1]} style={{ position: 'absolute', inset: 0 }} />
         {/* Top-right corner of the banner, just under the transparent app bar. */}
         <View style={{ position: 'absolute', right: spacing.md, top: insets.top + layout.navBarHeight + spacing.xs, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>{actions}</View>

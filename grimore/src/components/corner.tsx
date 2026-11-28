@@ -222,7 +222,8 @@ export function Banner({ look, height = 190, children }: { look: CornerLook; hei
     <View style={{ height, overflow: 'hidden' }}>
       {look.banner_url ? <Image source={{ uri: look.banner_url }} style={{ position: 'absolute', inset: 0 }} contentFit="cover" /> : <ThemeFill theme={look.theme} />}
       <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.12)' }} />
-      {pack.icons.map((Icon, i) => (
+      {/* Some packs have more icons than sticker spots; extra icons are not drawn (they crashed this before). */}
+      {pack.icons.slice(0, spots.length).map((Icon, i) => (
         <View key={i} pointerEvents="none" style={{ position: 'absolute', left: spots[i].left, top: spots[i].top, transform: [{ rotate: spots[i].rot }] }}>
           <Icon size={spots[i].size} weight="fill" color={pack.color} />
         </View>

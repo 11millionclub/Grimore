@@ -4,7 +4,7 @@ import { useState, type ComponentType, type ReactNode } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 
 import { CommunityCover, PriorityMark, openBook, openCommunity } from '@/components/books';
-import { ThemeFill, type CornerLook } from '@/components/corner';
+import { type CornerLook } from '@/components/corner';
 import { Ring } from '@/components/feed';
 import { EnterGrimoreCard, LibraryPanel } from '@/components/library-panel';
 import {
@@ -184,15 +184,13 @@ export function CornerBlocks({ userId, look, widgets, status, song, preview, lib
     ) : null,
     quote: quotes.data?.[0] ? (
       <View style={{ paddingHorizontal: spacing.lg }}>
-        <View style={{ overflow: 'hidden', borderRadius: radius.card, padding: spacing.lg }}>
-          <ThemeFill theme={look.theme} />
-          <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.3)' }} />
-          <QuotesIcon size={26} weight="fill" color="rgba(255,255,255,0.7)" />
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 20, lineHeight: 26, marginTop: spacing.sm }} color="#fff">
+        <View style={{ overflow: 'hidden', borderRadius: radius.card, padding: spacing.lg, backgroundColor: colors.accent }}>
+          <QuotesIcon size={26} weight="fill" color={colors.onAccent} style={{ opacity: 0.7 }} />
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 20, lineHeight: 26, marginTop: spacing.sm }} color={colors.onAccent}>
             {quotes.data[0].body}
           </Text>
           {quotes.data[0].book ? (
-            <Text variant="small" color="rgba(255,255,255,0.75)" style={{ marginTop: spacing.md }}>
+            <Text variant="small" color={colors.onAccent} style={{ marginTop: spacing.md }}>
               {quotes.data[0].book.title}
             </Text>
           ) : null}
