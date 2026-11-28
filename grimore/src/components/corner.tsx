@@ -41,7 +41,7 @@ import {
 import { Sigil } from '@/components/sigil';
 import { Avatar } from '@/components/ui';
 import { HOUSE_IDS, houseTokens, type HouseId } from '@/theme/houses';
-import { fonts, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 import { LibraryScene, type SceneId } from './scene';
 
@@ -301,7 +301,7 @@ function OrbitingSigil({ house, radius }: { house: HouseId; radius: number }) {
 
 /** The reader's name, optionally in a gradient (drawn with SVG text). */
 export function StyledName({ name, style: nameStyle, size = 26, serif, centered }: { name: string; style: string; size?: number; serif?: boolean; centered?: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const s = NAME_STYLES[nameStyle]?.stops;
   const width = Math.max(40, Math.round(name.length * size * (serif ? 0.6 : 0.76)));
   const height = Math.round(size * 1.3);

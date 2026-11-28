@@ -3,12 +3,12 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/ui';
 import type { GameId } from '@/services/games';
-import { fonts, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { COVER_BLUR, COVER_ZOOM } from '@/utils/game-ui';
 
 /** Small illustration for each daily game card. */
 export function GameGlyph({ id, onAccent, cover }: { id: GameId; onAccent?: boolean; cover?: string | null }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   if (id === 'hangman')
     return (
       <View style={{ flexDirection: 'row', gap: 4 }}>

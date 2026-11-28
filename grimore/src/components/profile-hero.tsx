@@ -15,16 +15,17 @@ import { SocialLinks } from '@/components/social-links';
 import { Press, Text } from '@/components/ui';
 import type { Profile } from '@/services/profile';
 import { readerMarks } from '@/services/houses';
-import { fonts, GILT, layout, spacing, useTheme } from '@/theme';
+import { layout, spacing, useTheme } from '@/theme';
 import { fmt } from '@/utils/dates';
 
 const BANNER = 210;
 
 function Count({ n, label, onPress }: { n: number; label: string; onPress?: () => void }) {
+  const { colors, fonts } = useTheme();
   const body = (
     <View style={{ alignItems: 'center', minWidth: 84, paddingVertical: 6, paddingHorizontal: spacing.sm }}>
-      <Text style={{ fontFamily: fonts.serifBold, fontSize: 26, lineHeight: 30, color: GILT.champagne, fontVariant: ['lining-nums'] }}>{fmt(n)}</Text>
-      <Text style={{ fontFamily: fonts.semibold, fontSize: 10.5, letterSpacing: 1.6, color: 'rgba(242,233,216,0.62)' }}>{label.toUpperCase()}</Text>
+      <Text style={{ fontFamily: fonts.serifBold, fontSize: 26, lineHeight: 30, color: colors.ink, fontVariant: ['lining-nums'] }}>{fmt(n)}</Text>
+      <Text style={{ fontFamily: fonts.semibold, fontSize: 10.5, letterSpacing: 1.2, color: colors.muted }}>{label.toUpperCase()}</Text>
     </View>
   );
   return onPress ? (
@@ -56,7 +57,7 @@ export function ProfileHero({
   children?: ReactNode;
   scene?: LibraryScene;
 }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const marks = useQuery({ queryKey: ['marks', profile.id], queryFn: () => readerMarks(profile.id), staleTime: 10 * 60_000 });
   const name = profile.display_name ?? profile.username;
@@ -69,7 +70,7 @@ export function ProfileHero({
         <View style={{ position: 'absolute', right: spacing.md, top: insets.top + layout.navBarHeight + spacing.xs, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>{actions}</View>
       </View>
       <View style={{ marginTop: -78, alignItems: 'center', paddingHorizontal: spacing.lg }}>
-        <View style={{ padding: 4, borderRadius: 999, borderWidth: 2, borderColor: GILT.gold, backgroundColor: colors.bg }}>
+        <View style={{ padding: 4, borderRadius: 999, borderWidth: 2, borderColor: colors.gold, backgroundColor: colors.bg }}>
           <FramedAvatar frame={look.frame} uri={profile.avatar_url} name={name} />
         </View>
         <View style={{ marginTop: spacing.md }} accessibilityRole="header">

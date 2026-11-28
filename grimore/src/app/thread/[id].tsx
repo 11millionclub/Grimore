@@ -10,7 +10,7 @@ import { confirmAction } from '@/lib/confirm';
 import { useMyId } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { addReply, getCommunity, loadThread, myMembership, removePost } from '@/services/communities';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { relativeTime } from '@/utils/dates';
 
 /** The mark shown instead of a face in anonymous communities. */
@@ -25,7 +25,7 @@ function AnonMark({ size }: { size: number }) {
 
 export default function ThreadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const full = useQuery({ queryKey: ['thread', id], queryFn: () => loadThread(id) });

@@ -8,10 +8,10 @@ import { Cover, Press, Text } from '@/components/ui';
 import { useDebounced } from '@/hooks/use-debounced';
 import { searchCatalogue } from '@/services/catalogue';
 import type { BookCard, GameState } from '@/services/games';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 export function CluesGame({ state, onGuess, onHint, busy }: { state: GameState; onGuess: (id: string) => void; onHint: () => void; busy: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const [q, setQ] = useState('');
   const term = useDebounced(q.trim(), 250);
   const clues = state.view.clues ?? [];

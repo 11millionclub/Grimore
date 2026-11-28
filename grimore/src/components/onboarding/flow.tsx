@@ -12,7 +12,7 @@ import { toAppError } from '@/lib/errors';
 import { importBook } from '@/services/books';
 import { setGoal } from '@/services/library';
 import { addFavoriteBook, setFavoriteGenres, updatePreferences } from '@/services/profile';
-import { fonts, spacing, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import type { HouseId } from '@/theme/houses';
 
 import { DobStep } from './dob';
@@ -70,7 +70,7 @@ function deviceLanguages(): string[] {
  * then reminders. Under 2.5 minutes, one question per screen.
  */
 export function OnboardingFlow({ userId, onFinish, onSignOut }: { userId: string; onFinish: (r: { house: HouseId; notifications: boolean }) => Promise<void> | void; onSignOut: () => void }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { t } = useTranslation();
   const genres = useGenres();
   const device = deviceLanguages();

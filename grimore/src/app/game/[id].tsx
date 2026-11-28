@@ -31,14 +31,14 @@ import {
   takeHint,
   type GameState,
 } from '@/services/games';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { shareText } from '@/utils/game-ui';
 
 type Phase = 'intro' | 'count' | 'play';
 
 export default function Game() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const state = useQuery({ queryKey: ['game', id], queryFn: () => getGameState(id) });
@@ -202,7 +202,7 @@ export default function Game() {
 }
 
 function Result({ state }: { state: GameState }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const left = useCountdown();
   const meta = gameMeta(state.game);

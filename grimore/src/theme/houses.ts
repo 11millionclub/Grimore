@@ -1,3 +1,6 @@
+import type { Palette } from './colors';
+import { ensureContrast, luminance } from './contrast';
+
 /**
  * House colour tokens. Components read these, never raw hex values.
  *
@@ -39,9 +42,25 @@ export const DUEL_PAIRS: [HouseId, HouseId][] = [
   ['luminaries', 'seekers'],
 ];
 
-/** House-coloured text for the current light or dark screen. */
-export const houseInk = (h: HouseId, dark: boolean) => (dark ? houseTokens[h].inkDark : houseTokens[h].ink);
-/** A House's tokens with `ink` already chosen for the current light or dark screen. */
-export const themedHouse = (h: HouseId, dark: boolean): HouseTokens => ({ ...houseTokens[h], ink: houseInk(h, dark) });
+/**
+ * House-coloured text for the current screen. Given the active palette, the
+ * House ink is darkened or lightened (keeping its hue) until it reads at
+ * 4.5:1 on that theme's page and card colours, so every genre theme keeps
+ * House names legible.
+ */
+const inkCache = new Map<string, string>();
+export function houseInk(h: HouseId, p: Palette | boolean): string {
+  if (typeof p === 'boolean') return p ? houseTokens[h].inkDark : houseTokens[h].ink;
+  const dark = luminance(p.bg) < 0.2;
+  const key = `${h}|${p.bg}|${p.surface}|${p.surface2}`;
+  let ink = inkCache.get(key);
+  if (!ink) {
+    ink = ensureContrast(dark ? houseTokens[h].inkDark : houseTokens[h].ink, [p.bg, p.surface, p.surface2], 4.5);
+    inkCache.set(key, ink);
+  }
+  return ink;
+}
+/** A House's tokens with `ink` already chosen for the current palette. */
+export const themedHouse = (h: HouseId, p: Palette | boolean): HouseTokens => ({ ...houseTokens[h], ink: houseInk(h, p) });
 
 export const isHouseId = (v: unknown): v is HouseId => typeof v === 'string' && (HOUSE_IDS as string[]).includes(v);

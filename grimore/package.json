@@ -4,8 +4,22 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/cormorant-garamond": "^0.4.1",
+    "@expo-google-fonts/crimson-pro": "^0.4.2",
+    "@expo-google-fonts/dm-sans": "^0.4.2",
+    "@expo-google-fonts/eb-garamond": "^0.4.3",
+    "@expo-google-fonts/fraunces": "^0.4.1",
     "@expo-google-fonts/geist": "^0.4.2",
     "@expo-google-fonts/geist-mono": "^0.4.3",
+    "@expo-google-fonts/ibm-plex-mono": "^0.4.2",
+    "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
+    "@expo-google-fonts/ibm-plex-serif": "^0.4.1",
+    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/libre-baskerville": "^0.4.3",
+    "@expo-google-fonts/libre-franklin": "^0.4.2",
+    "@expo-google-fonts/nunito": "^0.4.2",
+    "@expo-google-fonts/playfair-display": "^0.4.2",
+    "@expo-google-fonts/source-sans-3": "^0.4.2",
+    "@expo-google-fonts/space-grotesk": "^0.4.1",
     "@expo/ui": "~58.0.28",
     "@expo/vector-icons": "^15.0.2",
     "@hookform/resolvers": "^7.0.6",
@@ -38,6 +52,7 @@
     "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.22",
     "expo-web-browser": "~58.0.8",
+    "html2canvas-pro": "^2.4.4",
     "i18next": "^27.2.4",
     "phosphor-react-native": "^3.0.6",
     "react": "19.3.0",
@@ -77,7 +92,8 @@
     "test": "jest",
     "check": "npm run typecheck && npm run lint && npm test",
     "e2e": "playwright test",
-    "e2e:report": "playwright show-report e2e-report"
+    "e2e:report": "playwright show-report e2e-report",
+    "contrast": "jest src/theme/__tests__/contrast.test.ts"
   },
   "private": true
 }

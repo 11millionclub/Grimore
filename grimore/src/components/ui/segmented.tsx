@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { fonts, motion, radius, useTheme } from '@/theme';
+import { motion, radius, useTheme } from '@/theme';
 
 import { Text } from './text';
 
@@ -16,7 +16,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
   options: { value: T; label: string }[];
 }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const [width, setWidth] = useState(0);
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   const segment = width > 0 ? (width - 8) / options.length : 0;

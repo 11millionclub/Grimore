@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaretLeftIcon } from '@/components/icons';
 import { Btn, IconBtn, Press, Text } from '@/components/ui';
 import { useTranslation } from '@/i18n';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 /** Progress bar, Back and (optionally) Skip, pinned to the top of every onboarding screen. */
 export function StepHeader({ step, total, onBack, onSkip }: { step: number; total: number; onBack?: () => void; onSkip?: () => void }) {
@@ -60,6 +60,7 @@ export function Frame({
   ctaVariant?: 'primary' | 'secondary';
   footer?: ReactNode;
 }) {
+  const { fonts } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, paddingBottom: insets.bottom + spacing.md }}>
@@ -90,7 +91,7 @@ export function Frame({
 
 /** Big multi-select chip. */
 export function ChoiceChip({ label, on, onPress, icon }: { label: string; on: boolean; onPress: () => void; icon?: ReactNode }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <Press
       accessibilityRole="checkbox"

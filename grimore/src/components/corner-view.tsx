@@ -29,7 +29,7 @@ import { supabase } from '@/lib/supabase';
 import { myCommunities } from '@/services/communities';
 import { listGuestbook, signGuestbook, type Widget } from '@/services/corner';
 import { listQuotes, progressOf } from '@/services/library';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { fmt, relativeTime } from '@/utils/dates';
 
 const BADGE_ICON: Record<string, ComponentType<IconProps>> = {
@@ -47,7 +47,7 @@ export const badgeIcon = (name: string) => BADGE_ICON[name] ?? MedalIcon;
 type Props = { userId: string; look: CornerLook; widgets: string[]; status?: string | null; song?: string | null; preview?: boolean; library?: string | null };
 
 export function CornerBlocks({ userId, look, widgets, status, song, preview, library }: Props) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId();
   const isMe = me === userId;
   const favs = useFavoriteBooks(userId);
@@ -361,7 +361,7 @@ export function CornerBlocks({ userId, look, widgets, status, song, preview, lib
 }
 
 function Guestbook({ ownerId, entries, preview }: { ownerId: string; entries: Awaited<ReturnType<typeof listGuestbook>>; preview?: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const [note, setNote] = useState('');

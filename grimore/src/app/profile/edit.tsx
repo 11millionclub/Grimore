@@ -9,7 +9,7 @@ import { toAppError } from '@/lib/errors';
 import { qk } from '@/lib/query-client';
 import { asSocials, cleanHandle, SOCIALS, type Socials } from '@/components/social-links';
 import { isUsernameAvailable, updateProfile } from '@/services/profile';
-import { fonts, spacing, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import { usernameSchema } from '@/validation/schemas';
 
 export default function EditProfile() {
@@ -21,7 +21,7 @@ export default function EditProfile() {
   const [handle, setHandle] = useState<string | null>(null);
   const [bio, setBio] = useState<string | null>(null);
   const [city, setCity] = useState<string | null>(null);
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const [socials, setSocials] = useState<Socials | null>(null);
   const v = { name: name ?? p?.display_name ?? '', handle: handle ?? p?.username ?? '', bio: bio ?? p?.bio ?? '', city: city ?? p?.city ?? '', socials: socials ?? asSocials(p?.socials) };
 

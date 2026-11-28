@@ -9,7 +9,7 @@ import { confirmAction } from '@/lib/confirm';
 import { useMyId } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { acceptFollow, clearNotifications, follow, getNotifications, markNotificationsRead, myFollowStatuses, unfollow } from '@/services/social';
-import { fonts, spacing, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import { relativeTime } from '@/utils/dates';
 
 type N = Awaited<ReturnType<typeof getNotifications>>[number];
@@ -93,7 +93,7 @@ function open(n: N) {
 }
 
 export default function Notifications() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['notifications'], queryFn: () => getNotifications(me) });

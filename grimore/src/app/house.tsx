@@ -14,7 +14,7 @@ import { useTranslation } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { toAppError } from '@/lib/errors';
 import { canTakeSorting, changeHouse, completeRitual, joinRitual, latestSorting, listSeasons, myItems, myRitual, setHouseHidden } from '@/services/houses';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { HOUSE_IDS, HOUSE_NAMES, HOUSE_RIVALS, type HouseId, houseInk, themedHouse } from '@/theme/houses';
 import { Percentages } from '@/components/onboarding/sorting';
 import { breakdown } from '@/utils/sorting';
@@ -23,8 +23,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 
 
 /** Your House: who you are, why you were sorted here, the ritual, your marks, and the change rules. */
 export function HouseView({ embedded = false }: { embedded?: boolean }) {
-  const { colors, scheme } = useTheme();
-  const dark = scheme === 'dark';
+  const { colors, fonts } = useTheme();
   const { t } = useTranslation();
   const me = useMyId()!;
   const qc = useQueryClient();
@@ -69,7 +68,7 @@ export function HouseView({ embedded = false }: { embedded?: boolean }) {
   });
 
   if (!h) return embedded ? <View /> : <Screen title={t('house.title')} back><View /></Screen>;
-  const tk = themedHouse(h, dark);
+  const tk = themedHouse(h, colors);
   // Percentages only from the current quiz (results of the earlier quiz used other scales).
   const rows = sorting.data && sorting.data.quiz_version >= 2 ? breakdown(sorting.data.scores) : [];
   const marks = (items.data ?? []).filter((x) => !x.expires_at || new Date(x.expires_at).getTime() > openedAt).map((x) => x.item_key);
@@ -223,7 +222,7 @@ export function HouseView({ embedded = false }: { embedded?: boolean }) {
       <Group title={t('house.change')}>
         {window ? (
           HOUSE_IDS.filter((x) => x !== h).map((x, i, a) => (
-            <Row key={x} icon={<Sigil house={x} size={20} color={houseInk(x, dark)} label={false} />} label={t('sorting.multi.join', { house: HOUSE_NAMES[x] })} onPress={() => askChange(x)} right={<CaretRightIcon size={14} color={colors.muted} />} last={i === a.length - 1} />
+            <Row key={x} icon={<Sigil house={x} size={20} color={houseInk(x, colors)} label={false} />} label={t('sorting.multi.join', { house: HOUSE_NAMES[x] })} onPress={() => askChange(x)} right={<CaretRightIcon size={14} color={colors.muted} />} last={i === a.length - 1} />
           ))
         ) : (
           <Row label={current ? t('house.changeLocked', { date: day(current.ends_at) }) : t('house.changeUsed')} last />

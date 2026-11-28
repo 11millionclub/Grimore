@@ -15,18 +15,10 @@ import { isScene } from '@/components/library-panel';
 import { GildedTabs } from '@/components/ornament';
 import { Btn, IconBtn, Press, Screen, Skeleton, shareText, Text } from '@/components/ui';
 import { useCorner, useCounts, useMyId, useMyProfile } from '@/hooks/queries';
-import { DarkTheme, fonts, GILT, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
-/** Your profile is your library: the whole page is lit like the room at night. */
+/** Your profile is your library, in the colours of your app theme. */
 export default function Me() {
-  return (
-    <DarkTheme>
-      <MeInner />
-    </DarkTheme>
-  );
-}
-
-function MeInner() {
   const { colors } = useTheme();
   const me = useMyId()!;
   const profile = useMyProfile();
@@ -91,17 +83,17 @@ function MeInner() {
 
 /** The Readers Codex (your reading month and year, told as a story) lives on your profile. */
 function ReadersCodexCard() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const year = new Date().getFullYear();
   const open = (period: 'month' | 'year') => router.push({ pathname: '/wrapped', params: { period } });
   return (
-    <View style={{ marginHorizontal: spacing.lg, marginTop: spacing.md, borderRadius: radius.card, borderWidth: 1, borderColor: GILT.gold, backgroundColor: colors.surface, padding: spacing.base, gap: spacing.md }}>
+    <View style={{ marginHorizontal: spacing.lg, marginTop: spacing.md, borderRadius: radius.card, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.surface, padding: spacing.base, gap: spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: GILT.gold, alignItems: 'center', justifyContent: 'center' }}>
-          <BookBookmarkIcon size={20} weight="fill" color={GILT.black} />
+        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <BookBookmarkIcon size={20} weight="fill" color={colors.onAccent} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.display, fontSize: 21 }} color={GILT.champagne}>
+          <Text style={{ fontFamily: fonts.display, fontSize: 21 }}>
             Readers Codex
           </Text>
           <Text variant="small" tone="muted">
@@ -110,13 +102,13 @@ function ReadersCodexCard() {
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <Press accessibilityRole="button" onPress={() => open('month')} style={{ flex: 1, minHeight: 44, borderRadius: radius.full, backgroundColor: GILT.gold, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: fonts.semibold }} color={GILT.black}>
+        <Press accessibilityRole="button" onPress={() => open('month')} style={{ flex: 1, minHeight: 44, borderRadius: radius.full, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: fonts.semibold }} color={colors.onAccent}>
             This month
           </Text>
         </Press>
-        <Press accessibilityRole="button" onPress={() => open('year')} style={{ flex: 1, minHeight: 44, borderRadius: radius.full, borderWidth: 1, borderColor: GILT.gold, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: fonts.semibold }} color={GILT.champagne}>
+        <Press accessibilityRole="button" onPress={() => open('year')} style={{ flex: 1, minHeight: 44, borderRadius: radius.full, borderWidth: 1, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: fonts.semibold }}>
             {year}
           </Text>
         </Press>

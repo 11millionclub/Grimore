@@ -20,7 +20,7 @@ import { becauseYouRead, booksByGenreSlug, classics, genreTiles, trendingBooks }
 import { money } from '@/utils/money';
 import { suggestReaders } from '@/services/profile';
 import { follow, unfollow } from '@/services/social';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 type Seg = 'foryou' | 'communities';
 
@@ -63,7 +63,7 @@ export default function Explore() {
 }
 
 function ForYou() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const { t } = useTranslation();
   const myHouse = useMyHouse();
@@ -199,7 +199,7 @@ function ForYou() {
 }
 
 function Communities() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const [f, setF] = useState<'all' | 'free' | 'paid'>('all');
   const [sort, setSort] = useState<CommunitySort>('popular');
   const [reading, setReading] = useState(false);

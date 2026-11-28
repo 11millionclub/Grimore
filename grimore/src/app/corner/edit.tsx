@@ -20,14 +20,14 @@ import { toAppError } from '@/lib/errors';
 import { qk } from '@/lib/query-client';
 import { ALL_WIDGETS, saveCorner, WIDGETS, type CornerItem, type Widget } from '@/services/corner';
 import { money } from '@/utils/money';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 type Tab = 'house' | 'themes' | 'blocks' | 'frames' | 'shelf' | 'extras';
 type Draft = CornerLook & { widgets: string[]; status_text: string; song: string; community_banner_id: string | null };
 const KIND_FIELD: Record<string, keyof CornerLook> = { theme: 'theme', frame: 'frame', shelf: 'shelf', name: 'name_style', pack: 'pack' };
 
 export default function EditCorner() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const me = useMyId()!;
@@ -457,7 +457,7 @@ function Grid({ children }: { children: ReactNode }) {
 }
 
 function ShopTile({ item, owned, active, onPress, tag, status, children }: { item: CornerItem; owned: boolean; active: boolean; onPress: () => void; tag?: string; status?: string; children: ReactNode }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <Press onPress={onPress} accessibilityState={{ selected: active }} accessibilityLabel={`${item.name}${item.price_cents && !owned ? `, ${money(item.price_cents)}` : ''}`} style={{ width: '31.5%' }}>
       <View style={{ borderRadius: 16, padding: 4, borderWidth: 2, borderColor: active ? colors.accent : 'transparent' }}>{children}</View>
@@ -484,7 +484,7 @@ function ShopTile({ item, owned, active, onPress, tag, status, children }: { ite
 }
 
 function Field({ icon, label, value, onChange, placeholder }: { icon: ReactNode; label: string; value: string; onChange: (v: string) => void; placeholder: string }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <View>
       <Text variant="small" tone="muted" style={{ fontFamily: fonts.semibold }}>

@@ -10,7 +10,7 @@ import { Sigil } from '@/components/sigil';
 import { IconBtn, Text } from '@/components/ui';
 import { useMyHouse } from '@/hooks/queries';
 import { useTranslation } from '@/i18n';
-import { fonts, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { HOUSE_NAMES, houseTokens } from '@/theme/houses';
 
 const useDismissed = create<{ at: string | null; dismiss: (at: string) => void }>()(
@@ -19,6 +19,7 @@ const useDismissed = create<{ at: string | null; dismiss: (at: string) => void }
 
 /** "Welcome to House X" on Home for the first week, until dismissed. */
 export function HouseWelcomeCard() {
+  const { fonts } = useTheme();
   const { t } = useTranslation();
   const house = useMyHouse();
   const dismissedAt = useDismissed((s) => s.at);

@@ -6,7 +6,7 @@ import { Sigil } from '@/components/sigil';
 import { Press, Text } from '@/components/ui';
 import { useMyHouse, useMyId, useReaderHouses } from '@/hooks/queries';
 import { useTranslation } from '@/i18n';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { HOUSE_NAMES, themedHouse } from '@/theme/houses';
 
 /**
@@ -16,15 +16,14 @@ import { HOUSE_NAMES, themedHouse } from '@/theme/houses';
  */
 export function HousePlate({ userId }: { userId: string }) {
   const { t } = useTranslation();
-  const { colors, scheme } = useTheme();
-  const dark = scheme === 'dark';
+  const { colors, fonts } = useTheme();
   const me = useMyId();
   const mine = userId === me;
   const own = useMyHouse();
   const others = useReaderHouses(mine ? [] : [userId]);
   const house = mine ? own.data?.house : others.data?.[userId];
   if (!house) return null;
-  const tk = themedHouse(house, dark);
+  const tk = themedHouse(house, colors);
   const name = HOUSE_NAMES[house];
   return (
     <Press

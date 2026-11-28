@@ -5,10 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CoverWall } from '@/components/cover-wall';
 import { Btn, Text } from '@/components/ui';
-import { fonts, layout, radius, spacing, useTheme } from '@/theme';
+import { layout, radius, spacing, useTheme } from '@/theme';
 
 export default function Welcome() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   return (

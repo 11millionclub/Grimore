@@ -11,7 +11,7 @@ import { Sigil } from '@/components/sigil';
 import { Btn, EmptyState, Press, Screen, Segmented, Text } from '@/components/ui';
 import { useMyHouse } from '@/hooks/queries';
 import { useTranslation } from '@/i18n';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { HOUSE_IDS, HOUSE_NAMES, houseTokens } from '@/theme/houses';
 
 import { HouseView } from '../house';
@@ -21,7 +21,7 @@ type Tab = 'cup' | 'house' | 'rooms';
 
 /** Everything about the Houses in one tab: the House Cup, your House, and the four common rooms. */
 export default function HousesTab() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { t } = useTranslation();
   const qc = useQueryClient();
   const mine = useMyHouse();

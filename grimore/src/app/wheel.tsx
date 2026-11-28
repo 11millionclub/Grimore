@@ -15,7 +15,7 @@ import { refreshLibrary } from '@/lib/query-client';
 import { getGenres } from '@/services/catalogue';
 import { getEntry, saveEntry, statusPatch } from '@/services/library';
 import { spinsLeft, takeSpin, wheelPool, type WheelBook, type WheelSource } from '@/services/wheel';
-import { DarkTheme, fonts, GILT, radius, spacing, useTheme } from '@/theme';
+import { DarkTheme, GILT, radius, spacing, useTheme } from '@/theme';
 import { TROPES } from '@/utils/review-tags';
 import { hash } from '@/utils/sagas';
 
@@ -38,7 +38,7 @@ export default function WheelScreen() {
  * are always on show; genre and priority sit under "More filters".
  */
 function Wheel() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const { width } = useWindowDimensions();
@@ -263,6 +263,7 @@ function Wheel() {
 
 /** The SPIN plate: a walnut cartouche with a double gilt border and lozenges at either end. */
 function SpinButton({ label, disabled, onPress, a11y }: { label: string; disabled: boolean; onPress: () => void; a11y: string }) {
+  const { fonts } = useTheme();
   return (
     <Press accessibilityLabel={a11y} disabled={disabled} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center' }}>
       <View style={{ width: 12, height: 12, transform: [{ rotate: '45deg' }], backgroundColor: GILT.gold, borderWidth: 1, borderColor: GILT.champagne, zIndex: 1, marginRight: -5 }} />
@@ -281,6 +282,7 @@ function SpinButton({ label, disabled, onPress, a11y }: { label: string; disable
 }
 
 function Pip({ on, label }: { on: boolean; label: string }) {
+  const { fonts } = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: 2 }}>
       <View style={{ width: 12, height: 12, transform: [{ rotate: '45deg' }], borderWidth: 1.2, borderColor: GILT.gold, backgroundColor: on ? GILT.gold : 'transparent' }} />

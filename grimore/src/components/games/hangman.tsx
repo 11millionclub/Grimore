@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { FireIcon, LightbulbIcon } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
 import type { GameState } from '@/services/games';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { fold, letterInMask, maskWords } from '@/utils/game-ui';
 
 const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
@@ -25,7 +25,7 @@ function Candle({ lit }: { lit: boolean }) {
 }
 
 export function Hangman({ state, onGuess, onHint, busy }: { state: GameState; onGuess: (l: string) => void; onHint: () => void; busy: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { width } = useWindowDimensions();
   const mask = state.view.mask ?? state.payload.mask ?? '';
   const guessed = new Set((state.view.guessed ?? []).map((g) => fold(g)));

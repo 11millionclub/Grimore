@@ -11,7 +11,7 @@ import { toAppError } from '@/lib/errors';
 import { refreshLibrary } from '@/lib/query-client';
 import { logReadingSession } from '@/services/library';
 import { clock, elapsed, useReadingSession } from '@/stores/reading-session';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { formatMinutes } from '@/components/reading-time';
 
 /**
@@ -19,7 +19,7 @@ import { formatMinutes } from '@/components/reading-time';
  * rain, a fireplace or soft music. Finishing adds the time to the book.
  */
 export default function ReadingSession() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const reading = useShelf(me, 'reading');

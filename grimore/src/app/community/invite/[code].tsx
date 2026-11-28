@@ -8,7 +8,7 @@ import { KeyIcon, LockSimpleIcon, MaskHappyIcon } from '@/components/icons';
 import { Avatar, Btn, EmptyState, Screen, Skeleton, Text, TextField, toast } from '@/components/ui';
 import { toAppError } from '@/lib/errors';
 import { joinByInvite, previewInvite } from '@/services/communities';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { money } from '@/utils/money';
 
 const clean = (c: string) => c.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
@@ -19,7 +19,7 @@ export default function InviteScreen() {
   const fromLink = params.code && params.code !== 'enter' ? clean(params.code) : '';
   const [typed, setTyped] = useState('');
   const [code, setCode] = useState(fromLink);
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const qc = useQueryClient();
   const preview = useQuery({ queryKey: ['invite', code], queryFn: () => previewInvite(code), enabled: code.length >= 6 });
   const join = useMutation({

@@ -11,7 +11,7 @@ import { useMyHouse, useMyId, usePreferences } from '@/hooks/queries';
 import { useTranslation } from '@/i18n';
 import { toAppError } from '@/lib/errors';
 import { houseRoom, myWeekGames, setLeaderboardOptIn, topContributors } from '@/services/houses';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { HOUSE_NAMES, type HouseId, isHouseId, themedHouse } from '@/theme/houses';
 
 type Quest = { key: 'solve5' | 'play8' | 'hangman3' | 'timeline2'; target: number; count: (g: { game: string; played: number; solved: number }[]) => number };
@@ -27,14 +27,13 @@ const weekIndex = (ms: number) => Math.floor((ms / 86_400_000 + 3) / 7);
 export default function CommonRoom() {
   const params = useLocalSearchParams<{ house: string }>();
   const house: HouseId = isHouseId(params.house) ? params.house : 'wanderers';
-  const { colors, scheme } = useTheme();
-  const dark = scheme === 'dark';
+  const { colors, fonts } = useTheme();
   const { t } = useTranslation();
   const me = useMyId()!;
   const qc = useQueryClient();
   const mine = useMyHouse();
   const member = mine.data?.house === house;
-  const tk = themedHouse(house, dark);
+  const tk = themedHouse(house, colors);
   const [now] = useState(() => Date.now());
   const quest = QUESTS[weekIndex(now) % QUESTS.length];
   const room = useQuery({ queryKey: ['houseRoom', house], queryFn: () => houseRoom(house) });

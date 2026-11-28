@@ -3,10 +3,12 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { Text } from '@/components/ui';
-import { fonts, GILT } from '@/theme';
+import { GILT, useTheme } from '@/theme';
 
 /** A gilt rule with a lozenge in the middle and small scrolls either side. */
-export function GiltDivider({ width = 240, color = GILT.gold, style }: { width?: number; color?: string; style?: StyleProp<ViewStyle> }) {
+export function GiltDivider({ width = 240, color: colorProp, style }: { width?: number; color?: string; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
+  const color = colorProp ?? colors.gold;
   const c = width / 2;
   return (
     <View style={[{ alignItems: 'center' }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -44,6 +46,7 @@ function Diamond({ size }: { size: number }) {
 
 /** Cartouche text in the display serif. */
 export function CartoucheText({ children, size = 16 }: { children: ReactNode; size?: number }) {
+  const { fonts } = useTheme();
   return (
     <Text numberOfLines={1} style={{ fontFamily: fonts.serifBold, fontSize: size, lineHeight: size * 1.2, letterSpacing: 0.6, color: GILT.ivory }}>
       {children}
@@ -52,25 +55,26 @@ export function CartoucheText({ children, size = 16 }: { children: ReactNode; si
 }
 
 /**
- * Profile tabs as a carved walnut rail: the open tab sits on a gold plate
- * with a lozenge under it.
+ * Profile tabs as a gilt rail in the theme's colours: the open tab is set in
+ * the bold serif with a lozenge under it.
  */
 export function GildedTabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+  const { colors, fonts } = useTheme();
   const [w, setW] = useState(0);
   return (
     <View
       accessibilityRole="tablist"
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(198,154,67,0.55)', backgroundColor: 'rgba(37,23,15,0.85)', paddingVertical: 4 }}
+      style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.gold, backgroundColor: colors.surface2, paddingVertical: 4 }}
     >
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={{ flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <Text numberOfLines={1} style={{ fontFamily: on ? fonts.serifBold : fonts.serif, fontSize: !w || w < 460 ? 16 : 19, color: on ? GILT.champagne : 'rgba(242,233,216,0.6)' }}>
+            <Text numberOfLines={1} style={{ fontFamily: on ? fonts.serifBold : fonts.serif, fontSize: !w || w < 460 ? 16 : 19, color: on ? colors.ink : colors.muted }}>
               {o.label}
             </Text>
-            {on ? <View style={{ position: 'absolute', bottom: -8, width: 9, height: 9, transform: [{ rotate: '45deg' }], backgroundColor: GILT.gold, borderWidth: 1, borderColor: GILT.champagne }} /> : null}
+            {on ? <View style={{ position: 'absolute', bottom: -8, width: 9, height: 9, transform: [{ rotate: '45deg' }], backgroundColor: colors.gold, borderWidth: 1, borderColor: colors.surface2 }} /> : null}
           </Pressable>
         );
       })}

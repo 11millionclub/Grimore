@@ -8,11 +8,11 @@ import { Board } from '@/components/board';
 import { Avatar, Press, Screen, Text } from '@/components/ui';
 import { useTodayGames } from '@/hooks/queries';
 import { GAMES, getLeaderboard, getWeeklyLeaderboard, mmss, type GameId } from '@/services/games';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 export default function Leaderboard() {
   const params = useLocalSearchParams<{ game?: GameId }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const [g, setG] = useState<GameId | 'week'>(params.game ?? 'hangman');
   const today = useTodayGames();
   const challenge = today.data?.find((x) => x.game === g);

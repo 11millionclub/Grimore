@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookBookmarkIcon, BooksIcon, CompassIcon, ShieldIcon, FeatherIcon, PuzzlePieceIcon, UserCircleIcon, type IconProps } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
-import { appTheme, barColors, fonts, layout, spacing, useAppTheme } from '@/theme';
+import { layout, spacing, useTheme } from '@/theme';
 
 const TABS: Record<string, { label: string; Icon: ComponentType<IconProps> }> = {
   index: { label: 'Home', Icon: BooksIcon },
@@ -29,8 +29,7 @@ const SEAL = 52;
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   // The bar takes the colours of the chosen app theme.
-  const themeId = useAppTheme((x) => x.id);
-  const bar = barColors(appTheme(themeId));
+  const { bar, fonts } = useTheme();
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(insets.bottom, spacing.md), paddingHorizontal: spacing.md }}>
       <View

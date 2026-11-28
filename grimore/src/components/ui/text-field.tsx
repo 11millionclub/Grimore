@@ -3,13 +3,13 @@ import { Platform, Pressable, TextInput, View, type TextInputProps } from 'react
 
 import { EyeIcon, EyeSlashIcon } from '@/components/icons';
 
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 import { Text } from './text';
 
 export const TextField = forwardRef<ElementRef<typeof TextInput>, TextInputProps & { label?: string; helper?: string; error?: string; prefix?: string; left?: ReactNode; right?: ReactNode }>(
   function TextField({ label, helper, error, prefix, left, right, multiline, style, onFocus, onBlur, secureTextEntry, ...props }, ref) {
-    const { colors } = useTheme();
+    const { colors, fonts } = useTheme();
     const [focused, setFocused] = useState(false);
     // Password fields get an eye to show what was typed.
     const [reveal, setReveal] = useState(false);

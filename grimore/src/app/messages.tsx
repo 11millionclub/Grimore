@@ -10,11 +10,11 @@ import { confirmAction } from '@/lib/confirm';
 import { toAppError } from '@/lib/errors';
 import { clearConversation, openConversation } from '@/services/messages';
 import { listFollows } from '@/services/profile';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { relativeTime } from '@/utils/dates';
 
 export default function Messages() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const convs = useConversations();
   const [q, setQ] = useState('');

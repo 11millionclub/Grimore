@@ -10,7 +10,7 @@ import { CheckCircleIcon, DetectiveIcon, ImageSquareIcon, ListNumbersIcon, Skull
 import { Press, Screen, SectionHead, Segmented, Skeleton, Stagger, Text } from '@/components/ui';
 import { useMyId, useTodayGames } from '@/hooks/queries';
 import { gameMeta, getGameStreak, getLeaderboard, mmss, type GameId, type GameState } from '@/services/games';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 
 const GAME_ICONS: Record<GameId, React.ComponentType<IconProps>> = { hangman: TextAaIcon, cover: ImageSquareIcon, clues: DetectiveIcon, timeline: ListNumbersIcon };
@@ -18,7 +18,7 @@ const GAME_ICONS: Record<GameId, React.ComponentType<IconProps>> = { hangman: Te
 const openGame = (g: GameState) => router.push({ pathname: '/game/[id]', params: { id: g.id } });
 
 export default function Play() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const games = useTodayGames();
   const left = useCountdown();

@@ -12,10 +12,10 @@ import { confirmAction } from '@/lib/confirm';
 import { toAppError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { clearConversation, deleteMessage, getConversation, listMessages, markRead, sendMessage, subscribeToConversation, type Message } from '@/services/messages';
-import { fonts, spacing, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 function BookBubble({ id }: { id: string }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const b = useQuery({ queryKey: ['book-mini', id], queryFn: async () => (await supabase.from('books').select('id, title, cover_url').eq('id', id).single()).data });
   if (!b.data) return null;
   return (

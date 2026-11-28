@@ -7,10 +7,11 @@ import { Avatar, Divider, EmptyState, Press, Screen, Skeleton, Text } from '@/co
 import { useMyId } from '@/hooks/queries';
 import { ReportButton, ReportedGate } from '@/components/report-button';
 import { addComment, getComments, getFeedItem } from '@/services/social';
-import { fonts, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { relativeTime } from '@/utils/dates';
 
 export default function PostScreen() {
+  const { fonts } = useTheme();
   const { id, type } = useLocalSearchParams<{ id: string; type?: 'post' | 'review' }>();
   const kind = type === 'review' ? 'review' : 'post';
   const me = useMyId()!;

@@ -7,7 +7,7 @@ import { Btn, Cover, Press, Text } from '@/components/ui';
 import { useShelfCount } from '@/hooks/queries';
 import { qk } from '@/lib/query-client';
 import { listByStatus, listShelves } from '@/services/library';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 type Status = Parameters<typeof listByStatus>[1];
 type Card = { id: string; name: string; count: number; covers: { id: string; title: string; cover_url: string | null }[]; star?: boolean };
@@ -18,7 +18,7 @@ function useShelfPreview(userId: string, status: Status) {
 }
 
 function ShelfCard({ s }: { s: Card }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <Press
       accessibilityRole="button"

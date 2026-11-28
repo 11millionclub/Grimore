@@ -7,7 +7,7 @@ import { ScrollView, View } from 'react-native';
 import { CaretLeftIcon, CaretRightIcon, LockSimpleIcon, MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon } from '@/components/icons';
 import { Cartouche, CartoucheText } from '@/components/ornament';
 import { Press, Text } from '@/components/ui';
-import { fonts, GILT, radius, spacing } from '@/theme';
+import { GILT, radius, spacing, useTheme } from '@/theme';
 import { groupSagas, hash, spineTitle, type SagaBook } from '@/utils/sagas';
 
 export type LibraryScene = 'classic' | 'hobbit' | 'palace' | 'academia' | 'simple' | 'minimal';
@@ -105,6 +105,7 @@ const holdProps = (book: ShelfBook, saga: string | undefined, row: number, onHol
 
 /** One book on the shelf: the binding takes its colours from the real cover, with gilt bands and a rounded, lit spine. */
 function SpineView({ s, scale, legible, left, top, row, onHold }: { s: Spine; scale: number; legible: boolean; left: number; top: number; row: number; onHold: Hold }) {
+  const { fonts } = useTheme();
   const w = s.w * scale;
   const h = s.h * scale;
   const cover = s.book.cover_url;
@@ -162,6 +163,7 @@ function FaceOut({ book, w, h, left, top, row, onHold }: { book: ShelfBook; w: n
  * display serif, the author and the saga, on a walnut plate with a gilt edge.
  */
 export function BookCaption({ book, saga }: { book: ShelfBook; saga?: string }) {
+  const { fonts } = useTheme();
   const title = spineTitle(book.title);
   return (
     <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ alignSelf: 'center', maxWidth: 360, width: '92%', flexDirection: 'row', gap: spacing.md, alignItems: 'center', padding: spacing.md, borderRadius: 16, borderWidth: 1.5, borderColor: GILT.gold, backgroundColor: 'rgba(22,15,10,0.95)', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}>
@@ -196,6 +198,7 @@ export type RoomFill = { width: number; height: number; insetTop: number; insetB
  * if the shelves are taller than the space between the overlays.
  */
 export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { scene: LibraryScene; books: ShelfBook[]; locked?: boolean; empty?: string; fill?: RoomFill }) {
+  const { fonts } = useTheme();
   const scene = SCENES[sceneId];
   const [measured, setWidth] = useState(0);
   const [close, setClose] = useState(true);

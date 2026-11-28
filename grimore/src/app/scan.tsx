@@ -17,10 +17,9 @@ import { refreshLibrary } from '@/lib/query-client';
 import { searchExternal, type ExternalBook } from '@/services/books';
 import { addMany, saveQuote, type EntryPatch } from '@/services/library';
 import { scanQuote, scanShelf } from '@/services/scan';
-import { DarkTheme, fonts, palettes, radius, spacing } from '@/theme';
+import { DarkTheme, radius, spacing, useTheme } from '@/theme';
 
 type Mode = 'shelf' | 'isbn' | 'quote';
-const c = palettes.dark;
 
 type Found = { key: string; title: string; author: string; confidence: number; id?: string; external?: ExternalBook; cover: string | null };
 
@@ -258,6 +257,7 @@ function Scan() {
 }
 
 function SheetPanel({ children }: { children: React.ReactNode }) {
+  const { colors: c } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <Animated.View entering={SlideInDown.springify().damping(20)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '74%', borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.surface, paddingBottom: insets.bottom + 10 }}>
@@ -267,6 +267,8 @@ function SheetPanel({ children }: { children: React.ReactNode }) {
 }
 
 function ShelfReview({ me, found, onRetake }: { me: string; found: Found[]; onRetake: () => void }) {
+  const { colors: c } = useTheme();
+  const { fonts } = useTheme();
   const qc = useQueryClient();
   const usable = found.filter((f) => f.id || f.external);
   const [sel, setSel] = useState<Set<string>>(() => new Set(usable.filter((f) => f.confidence >= 0.6).map((f) => f.key)));
@@ -351,6 +353,7 @@ function ShelfReview({ me, found, onRetake }: { me: string; found: Found[]; onRe
 }
 
 function QuoteReview({ me, sentences, onRetake }: { me: string; sentences: { list: string[]; page: number | null }; onRetake: () => void }) {
+  const { colors: c } = useTheme();
   const reading = useShelf(me, 'reading');
   const [pick, setPick] = useState<Set<number>>(new Set());
   const [bookId, setBookId] = useState<string | null>(null);

@@ -9,11 +9,11 @@ import { useMyId, usePaywalls } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { getCommunity, joinCommunity } from '@/services/communities';
 import { money } from '@/utils/money';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 export default function JoinSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const c = useQuery({ queryKey: ['community', id], queryFn: () => getCommunity(id) });

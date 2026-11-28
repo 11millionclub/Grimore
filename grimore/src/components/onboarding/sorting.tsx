@@ -10,7 +10,7 @@ import { track } from '@/lib/analytics';
 import { confirmAction } from '@/lib/confirm';
 import { toAppError } from '@/lib/errors';
 import { submitSorting } from '@/services/houses';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { HOUSE_IDS, HOUSE_NAMES, type HouseId, houseInk, houseTokens, themedHouse } from '@/theme/houses';
 import { breakdown, decide, shuffle, type Answers, type Scores } from '@/utils/sorting';
 import { QUIZ, tieBreakerFor } from '@/utils/sorting-quiz';
@@ -228,15 +228,14 @@ function PairTieBreak({ pair, order, onPick }: { pair: [HouseId, HouseId]; order
  */
 function MultiTie({ tied, scores, onPick }: { tied: HouseId[]; scores: Scores; onPick: (h: HouseId) => void }) {
   const { t } = useTranslation();
-  const { colors, scheme } = useTheme();
-  const dark = scheme === 'dark';
+  const { colors, fonts } = useTheme();
   const rows = breakdown(scores);
   return (
     <Frame title={t('sorting.multi.title')} sub={t('sorting.multi.sub')}>
       <View style={{ gap: spacing.md }}>
         <Percentages rows={rows} />
         {tied.map((h) => {
-          const tk = themedHouse(h, dark);
+          const tk = themedHouse(h, colors);
           return (
             <View key={h} style={{ borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: spacing.base, gap: spacing.sm }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
@@ -270,14 +269,13 @@ function MultiTie({ tied, scores, onPick }: { tied: HouseId[]; scores: Scores; o
 
 /** All four House percentages, with the symbol and name next to each bar (never colour alone). */
 export function Percentages({ rows, onDark }: { rows: { house: HouseId; pct: number }[]; onDark?: string }) {
-  const { colors, scheme } = useTheme();
-  const dark = scheme === 'dark';
+  const { colors } = useTheme();
   const list = rows.map((r) => `${HOUSE_NAMES[r.house]} ${r.pct}%`).join(', ');
   return (
     <View style={{ gap: 6 }} accessibilityLabel={list}>
       {rows.map((r) => (
         <View key={r.house} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <Sigil house={r.house} size={16} color={onDark ?? houseInk(r.house, dark)} label={false} />
+          <Sigil house={r.house} size={16} color={onDark ?? houseInk(r.house, colors)} label={false} />
           <Text variant="caption" style={{ width: 84 }} color={onDark}>
             {HOUSE_NAMES[r.house]}
           </Text>

@@ -29,7 +29,7 @@ import { signOut } from '@/services/auth';
 import { confirmAction } from '@/lib/confirm';
 import { exportMyData } from '@/services/export';
 import { deleteMyAccount, updatePreferences, updateProfile } from '@/services/profile';
-import { appTheme, radius, spacing, useTheme } from '@/theme';
+import { genre, radius, spacing, useAppTheme, useTheme } from '@/theme';
 
 const NOTIFS: [string, string][] = [
   ['games', 'Daily games'],
@@ -40,8 +40,9 @@ const NOTIFS: [string, string][] = [
 ];
 
 export default function Settings() {
-  const { colors, scheme } = useTheme();
-  const dark = scheme === 'dark';
+  const themeGenre = useAppTheme((s) => s.genre);
+  const themeMode = useAppTheme((s) => s.mode);
+  const { colors } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const profile = useMyProfile();
@@ -133,7 +134,7 @@ export default function Settings() {
       {myHouse.data?.house ? (
         <Group title={t('settings.house')}>
           <Row
-            icon={<Sigil house={myHouse.data.house} size={20} color={houseInk(myHouse.data.house, dark)} label={false} />}
+            icon={<Sigil house={myHouse.data.house} size={20} color={houseInk(myHouse.data.house, colors)} label={false} />}
             label={HOUSE_NAMES[myHouse.data.house]}
             onPress={() => router.push('/house')}
             right={chevron}
@@ -186,7 +187,7 @@ export default function Settings() {
       </Group>
 
       <Group title="Appearance">
-        <Row icon={icon(PaletteIcon)} label="App theme" value={appTheme(prefs.data?.app_theme).name} onPress={() => router.push('/app-theme')} right={chevron} last />
+        <Row icon={icon(PaletteIcon)} label="App theme" value={`${genre(themeGenre).name} · ${themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}`} onPress={() => router.push('/app-theme')} right={chevron} last />
       </Group>
 
       <Group title="Newsletter">

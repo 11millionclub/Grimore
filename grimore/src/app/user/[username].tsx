@@ -16,7 +16,7 @@ import { toAppError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { openConversation } from '@/services/messages';
 import { blockUser, follow, getFeed, getFollowState, report, unfollow } from '@/services/social';
-import { DarkTheme, fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 async function compatibility(me: string, them: string) {
   const [a, b] = await Promise.all([
@@ -30,18 +30,10 @@ async function compatibility(me: string, them: string) {
   return { shared: shared.length, score: union ? Math.round(Math.min(99, 35 + (shared.length / Math.max(1, Math.min(mine.size, theirs.length))) * 64)) : 0 };
 }
 
-/** Another reader's library, lit like the room at night. */
+/** Another reader's library, in the viewer's app theme. */
 export default function UserProfile() {
-  return (
-    <DarkTheme>
-      <UserProfileInner />
-    </DarkTheme>
-  );
-}
-
-function UserProfileInner() {
   const { username } = useLocalSearchParams<{ username: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const profile = useProfileByUsername(username);

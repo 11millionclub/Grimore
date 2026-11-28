@@ -14,7 +14,7 @@ import { myCommunities } from '@/services/communities';
 import { refreshLibrary } from '@/lib/query-client';
 import { listByStatus, saveEntry, statusPatch } from '@/services/library';
 import { createPost, upsertReview } from '@/services/social';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { STAR_STEPS } from '@/utils/ratings';
 
 /**
@@ -30,7 +30,7 @@ const KINDS: { id: Kind; label: string; Icon: ComponentType<IconProps> }[] = [
 
 export default function Compose() {
   const params = useLocalSearchParams<{ kind?: Kind; bookId?: string; communityId?: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const me = useMyId()!;
   const qc = useQueryClient();

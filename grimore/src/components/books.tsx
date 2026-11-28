@@ -6,13 +6,14 @@ import { CaretRightIcon, StarIcon } from '@/components/icons';
 import { Cover, Press, SectionHead, Text } from '@/components/ui';
 import { LibraryScene, type SceneId } from '@/components/scene';
 import type { Community } from '@/services/communities';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 type B = { id: string; title: string; cover_url: string | null; authors?: string | null };
 
 export const openBook = (id: string) => router.push({ pathname: '/book/[id]', params: { id } });
 
 export function BookShelfRow({ title, books, width = 96, numbered, action, onAction }: { title: string; books: B[]; width?: number; numbered?: boolean; action?: string; onAction?: () => void }) {
+  const { fonts } = useTheme();
   if (!books.length) return null;
   return (
     <View style={{ marginTop: spacing.xxl }}>
@@ -44,7 +45,7 @@ export function BookShelfRow({ title, books, width = 96, numbered, action, onAct
 }
 
 export function BookListRow({ book, right, onPress, subtitle }: { book: B; right?: React.ReactNode; onPress?: () => void; subtitle?: string }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}>
       <Press onPress={onPress ?? (() => openBook(book.id))} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minWidth: 0 }}>
@@ -81,7 +82,7 @@ export function CommunityLogo({ url, size = 40 }: { url?: string | null; size?: 
 }
 
 export function CommunityCard({ c }: { c: Community }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <Press onPress={() => openCommunity(c.id)} style={{ width: 240, backgroundColor: colors.surface, borderRadius: radius.card, overflow: 'hidden' }}>
       <CommunityCover c={c} height={112} />

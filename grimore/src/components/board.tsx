@@ -6,10 +6,10 @@ import { HouseBadge } from '@/components/house-badge';
 import { useHouseOf } from '@/hooks/use-house-of';
 import { Avatar, Press, Text } from '@/components/ui';
 import { mmss, type BoardRow } from '@/services/games';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 export function BoardRowView({ r, first, week }: { r: BoardRow; first?: boolean; week?: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const name = r.is_me ? 'You' : r.display_name ?? r.username;
   const house = useHouseOf(r.user_id);
   return (

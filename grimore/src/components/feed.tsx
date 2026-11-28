@@ -14,7 +14,7 @@ import { useHouseOf } from '@/hooks/use-house-of';
 import { useMyId, useMyProfile } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { deleteItem, setLiked, setSaved, type FeedItem } from '@/services/social';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { relativeTime } from '@/utils/dates';
 
 export function Ring({ value, size = 52, stroke = 6 }: { value: number; size?: number; stroke?: number }) {
@@ -125,7 +125,7 @@ function OwnItemMenu({ post }: { post: FeedItem }) {
 }
 
 export function PostCard({ post, full = false, onComment }: { post: FeedItem; full?: boolean; onComment?: () => void }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId();
   const qc = useQueryClient();
   const [liked, setLikedLocal] = useState(post.liked);
@@ -332,7 +332,7 @@ export function Composer({
   busy?: boolean;
   spoilers?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const profile = useMyProfile();
   const [v, setV] = useState('');
   const [spoiler, setSpoiler] = useState(false);

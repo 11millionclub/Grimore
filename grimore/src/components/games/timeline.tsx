@@ -5,11 +5,11 @@ import Animated, { LinearTransition } from 'react-native-reanimated';
 import { ArrowCounterClockwiseIcon, CaretRightIcon, LightbulbIcon, LockSimpleIcon } from '@/components/icons';
 import { Btn, Cover, Press, Text } from '@/components/ui';
 import type { BookCard, GameState } from '@/services/games';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { applyLocks, moveUnlocked } from '@/utils/game-ui';
 
 export function TimelineGame({ state, onSubmit, onHint, busy }: { state: GameState; onSubmit: (order: string[]) => void; onHint: () => void; busy: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const books = state.payload.books ?? [];
   const byId = new Map(books.map((b) => [b.id, b]));
   const locked = state.view.locked ?? [null, null, null, null, null];

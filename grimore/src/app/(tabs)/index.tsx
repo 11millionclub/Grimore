@@ -13,11 +13,11 @@ import { getLeaderboard } from '@/services/games';
 import { getFeed } from '@/services/social';
 import { monthName } from '@/services/stats';
 import { progressOf } from '@/services/library';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { fmt } from '@/utils/dates';
 
 export default function Home() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const reading = useShelf(me, 'reading');
   const goal = useReadingGoal(me);

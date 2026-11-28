@@ -12,7 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 import { Btn } from './button';
 import { Press } from './press';
@@ -69,7 +69,7 @@ export function Flourish({ style, centered }: { style?: StyleProp<ViewStyle>; ce
 }
 
 export function SectionHead({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginBottom: spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 }}>

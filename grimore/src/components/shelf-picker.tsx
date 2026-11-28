@@ -8,7 +8,7 @@ import { BookOpenIcon, BookmarkSimpleIcon, CheckCircleIcon, CheckIcon, HandPalmI
 import { Press, Text } from '@/components/ui';
 import { useMyId } from '@/hooks/queries';
 import { listShelves, shelvesWithBook, STATUS_META, type ReadingStatus } from '@/services/library';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 /** `remove` takes the book off one of the reader's own shelves (it stays in the library). */
 export type ShelfChoice = { kind: 'status'; status: ReadingStatus; owned?: boolean } | { kind: 'shelf'; shelfId: string; title: string; remove?: boolean };
@@ -47,7 +47,7 @@ export function ShelfPicker({
   onClose: () => void;
   onRemove?: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const me = useMyId();
   const shelves = useQuery({ queryKey: ['shelves', me], queryFn: () => listShelves(me!), enabled: !!me && visible });

@@ -8,13 +8,13 @@ import { ChartBarIcon } from '@/components/icons';
 import { Avatar, EmptyState, Press, Progress, Skeleton, Stagger, Text } from '@/components/ui';
 import { useReadingGoal, useReadingStats } from '@/hooks/queries';
 import { friendsBooksThisYear, monthName } from '@/services/stats';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { fmt } from '@/utils/dates';
 
 const M = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
 export function StatsView({ userId }: { userId: string }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const stats = useReadingStats(userId);
   const goal = useReadingGoal(userId);
   const friends = useQuery({ queryKey: ['friendsBooks', userId], queryFn: () => friendsBooksThisYear(userId) });

@@ -4,7 +4,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { StarIcon } from '@/components/icons';
-import { fonts, radius, useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 import { avatarSvg, decodeAvatar } from '@/utils/avatar';
 import { MAX_STARS, STAR_STEPS } from '@/utils/ratings';
 
@@ -26,7 +26,7 @@ export function Cover({
   style?: StyleProp<ViewStyle>;
   shadow?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const [failed, setFailed] = useState(false);
   const height = Math.round(width * 1.5);
   return (
@@ -64,7 +64,7 @@ export function Cover({
 }
 
 export function Avatar({ uri, name, size = 36, ring }: { uri?: string | null; name?: string | null; size?: number; ring?: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const initials = (name ?? '?')
     .split(/\s+/)
     .filter(Boolean)
