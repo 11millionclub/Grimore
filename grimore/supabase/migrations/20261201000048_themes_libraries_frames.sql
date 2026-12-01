@@ -42,9 +42,27 @@ on conflict (key) do nothing;
 -- Gold becomes one of the three universal frames, free for everyone.
 update public.corner_items set price_cents = null where key = 'frame:gold';
 
--- Point rewards for the old paid app themes are no longer offered.
+-- "apptheme:academia" already existed (the old Dark Academia); it is now the
+-- Academia family (Light and Dark Academia) and keeps its price and reward.
+update public.corner_items set name = 'Academia' where key = 'apptheme:academia';
+update public.point_rewards set title = 'Academia app theme' where item_key = 'apptheme:academia';
+
+-- Point rewards for the other old paid app themes are no longer offered.
 update public.point_rewards set active = false
-where item_key in ('apptheme:rose', 'apptheme:velvet', 'apptheme:academia', 'apptheme:celestial', 'apptheme:emerald');
+where item_key in ('apptheme:rose', 'apptheme:velvet', 'apptheme:celestial', 'apptheme:emerald',
+                   -- the old rooms (mapped to the new ones in the app) and Gold, now free
+                   'library:academia', 'library:hobbit', 'library:palace', 'frame:gold');
+
+-- The new premium themes and rooms can be unlocked with points, like the old ones.
+insert into public.point_rewards (id, kind, title, description, cost_points, item_key, sort_order)
+select 'item-' || replace(ci.key, ':', '-'), 'corner_item',
+       ci.name || case when ci.kind = 'apptheme' then ' app theme' else ' library' end,
+       case when ci.kind = 'apptheme' then 'Colours and fonts for the whole app' else 'A room around your bookcase' end,
+       case when ci.kind = 'apptheme' then 600 else 900 end, ci.key, 0
+from public.corner_items ci
+where ci.key in ('apptheme:scifi', 'apptheme:gothic', 'apptheme:steampunk', 'apptheme:coastal', 'apptheme:dystopian',
+                 'library:scifi', 'library:gothic', 'library:steampunk', 'library:coastal', 'library:dystopian')
+  and not exists (select 1 from public.point_rewards r where r.item_key = ci.key);
 
 -- The guard checks the family part and the mode.
 create or replace function private.guard_app_theme() returns trigger
