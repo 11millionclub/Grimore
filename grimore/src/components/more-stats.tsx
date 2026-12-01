@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { Press, Text } from '@/components/ui';
 import type { ReadingStats } from '@/services/stats';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { fmt } from '@/utils/dates';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -28,7 +28,7 @@ function Bars({ values, labels, highlight }: { values: number[]; labels: string[
 
 /** Deeper reading numbers: all-time totals, records, authors, decades, ratings, rhythms. */
 export function MoreStats({ s }: { s: ReadingStats }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const m = s.more;
   const card = { backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.base } as const;
   const tiles: [string, string][] = [

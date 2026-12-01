@@ -27,7 +27,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     ...(process.env.PW_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH } } : {}),
   },
-  projects: [{ name: live ? 'live' : 'mock', grep: live ? /@live/ : /@mock/ }],
+  projects: [
+    { name: live ? 'live' : 'mock', grep: live ? /@live/ : /@mock/ },
+    // Long sweeps (every route, width and theme); run with --project=audit.
+    { name: 'audit', grep: /@audit/, timeout: 600_000 },
+  ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {

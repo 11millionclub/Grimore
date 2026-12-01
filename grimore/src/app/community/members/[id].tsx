@@ -9,7 +9,7 @@ import { useMyId } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { getCommunity, listMembers } from '@/services/communities';
 import { openConversation } from '@/services/messages';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { relativeTime } from '@/utils/dates';
 
 const TIER: Record<string, string> = { visitor: 'Visitor', member: 'Member', circle: 'Member', patron: 'Patron' };
@@ -17,7 +17,7 @@ const TIER: Record<string, string> = { visitor: 'Visitor', member: 'Member', cir
 /** Everyone in the community; the host can message each reader. */
 export default function CommunityMembers() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const c = useQuery({ queryKey: ['community', id], queryFn: () => getCommunity(id) });
   const members = useQuery({ queryKey: ['community', id, 'members'], queryFn: () => listMembers(id) });

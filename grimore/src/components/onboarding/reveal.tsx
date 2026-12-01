@@ -19,13 +19,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ViewShot, { type ViewShotRef } from 'react-native-view-shot';
 
 import { AppWindowIcon, FlagBannerIcon, IdentificationBadgeIcon, PaletteIcon, SquaresFourIcon, StickerIcon, type IconProps } from '@/components/icons';
+import { HouseName } from '@/components/house-name';
 import { Sigil } from '@/components/sigil';
 import { Avatar, Btn, Text } from '@/components/ui';
 import { useMyProfile } from '@/hooks/queries';
 import { useTranslation } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { env } from '@/lib/env';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { HOUSE_IDS, HOUSE_NAMES, type HouseId, houseInk, houseTokens } from '@/theme/houses';
 import { breakdown, type Scores } from '@/utils/sorting';
 
@@ -44,8 +45,7 @@ const KIT: { key: 'frame' | 'banner' | 'badge' | 'nameColour' | 'stickers' | 'ic
 ];
 
 function OrbitSigil({ house, i, spin, chosen, landed }: { house: HouseId; i: number; spin: SharedValue<number>; chosen: boolean; landed: SharedValue<number> }) {
-  const { colors, scheme } = useTheme();
-  const dark = scheme === 'dark';
+  const { colors } = useTheme();
   const style = useAnimatedStyle(() => {
     const a = (i / 4) * Math.PI * 2 + spin.value;
     const r = ORBIT * (1 - landed.value * (chosen ? 1 : 0));
@@ -57,7 +57,7 @@ function OrbitSigil({ house, i, spin, chosen, landed }: { house: HouseId; i: num
   });
   return (
     <Animated.View style={[{ position: 'absolute', width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' }, style]}>
-      <Sigil house={house} size={28} color={chosen ? houseInk(house, dark) : colors.muted} label={false} />
+      <Sigil house={house} size={28} color={chosen ? houseInk(house, colors) : colors.muted} label={false} />
     </Animated.View>
   );
 }
@@ -68,7 +68,7 @@ function OrbitSigil({ house, i, spin, chosen, landed }: { house: HouseId; i: num
  * floods with the House colour and the name lands. Reduced motion: a cross-fade.
  */
 export function Reveal({ house, scores, onContinue }: { house: HouseId; scores: Scores | null; onContinue: () => void }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
@@ -128,9 +128,9 @@ export function Reveal({ house, scores, onContinue }: { house: HouseId; scores: 
             <Text align="center" variant="body" color={tk.onPrimary}>
               {t('sorting.reveal.welcome')}
             </Text>
-            <Text accessibilityRole="header" align="center" style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 48 }} color={tk.onPrimary}>
-              {HOUSE_NAMES[house]}
-            </Text>
+            <View accessibilityRole="header">
+              <HouseName house={house} size={40} min={20} align="center" color={tk.onPrimary} />
+            </View>
             <Text align="center" variant="quote" color={tk.onPrimary} style={{ marginTop: spacing.base }}>
               “{t(`houses.${house}.motto`)}”
             </Text>
@@ -182,6 +182,7 @@ export function Reveal({ house, scores, onContinue }: { house: HouseId; scores: 
 
 /** Captures a 9:16 story card or a 1:1 post card and opens the share sheet. */
 function ShareButton({ house, rows, handle }: { house: HouseId; rows: { house: HouseId; pct: number }[]; handle: string }) {
+  const { fonts } = useTheme();
   const { t } = useTranslation();
   const story = useRef<ViewShotRef>(null);
   const post = useRef<ViewShotRef>(null);
@@ -223,6 +224,7 @@ function ShareButton({ house, rows, handle }: { house: HouseId; rows: { house: H
 }
 
 function ShareCard({ house, rows, handle, width, height }: { house: HouseId; rows: { house: HouseId; pct: number }[]; handle: string; width: number; height: number }) {
+  const { fonts } = useTheme();
   const { t } = useTranslation();
   const tk = houseTokens[house];
   return (
@@ -232,9 +234,7 @@ function ShareCard({ house, rows, handle, width, height }: { house: HouseId; row
       </Text>
       <View style={{ alignItems: 'center', gap: 12 }}>
         <Sigil house={house} size={height > width ? 140 : 110} color={tk.onPrimary} label={false} />
-        <Text style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 48 }} color={tk.onPrimary}>
-          {HOUSE_NAMES[house]}
-        </Text>
+        <HouseName house={house} size={40} min={20} align="center" color={tk.onPrimary} />
         <Text variant="quote" align="center" color={tk.onPrimary}>
           “{t(`houses.${house}.motto`)}”
         </Text>

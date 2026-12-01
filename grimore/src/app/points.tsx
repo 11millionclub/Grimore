@@ -9,7 +9,7 @@ import { useMyId } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { getWallet, listRewards, myRedemptions, redeem, type Reward } from '@/services/points';
 import { myItems } from '@/services/houses';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { relativeTime } from '@/utils/dates';
 
 const ask = (title: string, body: string) =>
@@ -23,7 +23,7 @@ const ask = (title: string, body: string) =>
 
 /** Your points: earned in the daily games, spent on My Grimore items and shop discounts. */
 export default function Points() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const wallet = useQuery({ queryKey: ['wallet'], queryFn: getWallet });

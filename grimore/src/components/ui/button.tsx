@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { fonts, radius, useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 
 import { Press } from './press';
 import { Text } from './text';
@@ -36,7 +36,7 @@ export function Btn({
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const bg = { primary: colors.accent, secondary: colors.surface2, ghost: 'transparent', inverse: colors.ink }[variant];
   const fg = { primary: colors.onAccent, secondary: colors.ink, ghost: colors.ink, inverse: colors.bg }[variant];
   return (
@@ -110,7 +110,7 @@ export function IconBtn({
 }
 
 export function Chip({ children, active, onPress, icon }: { children: ReactNode; active?: boolean; onPress?: () => void; icon?: ReactNode }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <Press
       onPress={onPress}

@@ -11,7 +11,7 @@ import { toAppError } from '@/lib/errors';
 import { refreshLibrary } from '@/lib/query-client';
 import { logReadingSession } from '@/services/library';
 import { clock, elapsed, useReadingSession } from '@/stores/reading-session';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { formatMinutes } from '@/components/reading-time';
 
 /**
@@ -19,7 +19,7 @@ import { formatMinutes } from '@/components/reading-time';
  * rain, a fireplace or soft music. Finishing adds the time to the book.
  */
 export default function ReadingSession() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const reading = useShelf(me, 'reading');
@@ -137,7 +137,7 @@ export default function ReadingSession() {
               </Text>
             </Press>
             {(reading.data ?? []).map((e) => (
-              <Press key={e.id} accessibilityLabel={e.book.title} accessibilityState={{ selected: s.bookId === e.book.id }} onPress={() => s.setBook(e.book.id)} style={{ opacity: s.bookId && s.bookId !== e.book.id ? 0.55 : 1, borderRadius: radius.tile, borderWidth: s.bookId === e.book.id ? 2 : 0, borderColor: colors.accent }}>
+              <Press key={e.id} accessibilityLabel={e.book.title} accessibilityState={{ selected: s.bookId === e.book.id }} onPress={() => s.setBook(e.book.id)} style={{ opacity: s.bookId && s.bookId !== e.book.id ? 0.75 : 1, borderRadius: radius.tile, borderWidth: s.bookId === e.book.id ? 2 : 0, borderColor: colors.accent }}>
                 <Cover uri={e.book.cover_url} title={e.book.title} width={72} />
               </Press>
             ))}

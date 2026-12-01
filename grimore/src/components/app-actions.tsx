@@ -11,10 +11,10 @@ import { Avatar, IconBtn, Press, Text } from '@/components/ui';
 import { useMyId, useUnread } from '@/hooks/queries';
 import { qk } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 function Badge({ n }: { n?: number }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   if (!n) return null;
   return (
     <View
@@ -66,7 +66,7 @@ export function MessageAlerts() {
   const me = useMyId();
   const qc = useQueryClient();
   const path = usePathname();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const { alert, show, hide } = useAlertStore();
 

@@ -21,12 +21,12 @@ import { communitiesForBook } from '@/services/communities';
 import { addToShelf, getEntry, removeEntry, removeFromShelf, saveEntry, entryLabel, progressOf, statusPatch, STATUS_META, type EntryPatch } from '@/services/library';
 import { money } from '@/utils/money';
 import { getBookReviews, getBookTags } from '@/services/social';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { MAX_SPICE, SPICE_LABELS, SPICE_STEPS, STAR_STEPS } from '@/utils/ratings';
 
 export default function BookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const me = useMyId()!;
   const qc = useQueryClient();
@@ -467,7 +467,7 @@ export default function BookScreen() {
 }
 
 function Stat({ value, label, border }: { value: string; label: string; border?: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <View style={{ flex: 1, alignItems: 'center', borderLeftWidth: border ? 1 : 0, borderLeftColor: colors.line }}>
       <Text style={{ fontFamily: fonts.bold, fontSize: 20, lineHeight: 24, fontVariant: ['tabular-nums'] }}>{value}</Text>

@@ -1,6 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 
-import { typeScale, useTheme, type Palette, type TypeVariant } from '@/theme';
+import { useTheme, type Palette, type TypeVariant } from '@/theme';
 
 export type TextTone = 'ink' | 'muted' | 'faint' | 'accent' | 'good' | 'danger' | 'onAccent' | 'bg';
 
@@ -23,7 +23,7 @@ export type TextProps = RNTextProps & {
 };
 
 export function Text({ variant = 'body', tone = 'ink', align, color, style, ...props }: TextProps) {
-  const { colors } = useTheme();
+  const { colors, type: typeScale } = useTheme();
   return (
     <RNText
       maxFontSizeMultiplier={1.5}

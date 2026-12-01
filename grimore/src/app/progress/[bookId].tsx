@@ -10,11 +10,11 @@ import { toAppError } from '@/lib/errors';
 import { refreshLibrary } from '@/lib/query-client';
 import { getBook } from '@/services/catalogue';
 import { FORMATS, getEntry, logProgress, logProgressPercent, saveEntry, statusPatch, type ReadingFormat } from '@/services/library';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 export default function ProgressSheet() {
   const { bookId } = useLocalSearchParams<{ bookId: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const book = useQuery({ queryKey: ['book', bookId], queryFn: () => getBook(bookId) });

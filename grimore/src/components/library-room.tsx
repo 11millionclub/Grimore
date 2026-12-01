@@ -5,30 +5,12 @@ import { useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { CaretLeftIcon, CaretRightIcon, LockSimpleIcon, MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon } from '@/components/icons';
-import { Cartouche, CartoucheText } from '@/components/ornament';
 import { Press, Text } from '@/components/ui';
-import { fonts, GILT, radius, spacing } from '@/theme';
+import { GILT, radius, spacing, useTheme } from '@/theme';
 import { groupSagas, hash, spineTitle, type SagaBook } from '@/utils/sagas';
+import { SCENES, type LibraryScene, type Scene } from './library-scenes';
 
-export type LibraryScene = 'classic' | 'hobbit' | 'palace' | 'academia' | 'simple' | 'minimal';
-
-/**
- * Each room is a painting with one empty bookcase. Geometry is in the
- * painting's own pixels (before the 2x export): the bay's left and right
- * edges and the top of each board, from the top shelf down.
- */
-export const SCENES: Record<LibraryScene, { name: string; image: number; w: number; h: number; x0: number; x1: number; boards: number[]; light: boolean; /** RGB the overlays fade to (default: the dark room). */ fade?: string }> = {
-  classic: { name: 'Classic Library', image: require('@/assets/images/libraries/classic.jpg'), w: 607, h: 540, x0: 308, x1: 514, boards: [110, 167, 221, 274, 328, 382, 441], light: false },
-  hobbit: { name: 'Hillside Library', image: require('@/assets/images/libraries/hobbit.jpg'), w: 606, h: 540, x0: 190, x1: 468, boards: [158, 214, 271, 328, 384, 442], light: false },
-  palace: { name: 'Palace Library', image: require('@/assets/images/libraries/palace.jpg'), w: 607, h: 555, x0: 240, x1: 514, boards: [113, 171, 228, 284, 341, 399, 457], light: true },
-  academia: { name: 'Dark Academia Library', image: require('@/assets/images/libraries/academia.jpg'), w: 606, h: 555, x0: 218, x1: 496, boards: [102, 161, 218, 274, 332, 392, 456], light: false },
-  // Simpler, painted-free bookcases (free for everyone).
-  simple: { name: 'Simple Walnut', image: require('@/assets/images/libraries/simple.jpg'), w: 606, h: 540, x0: 200, x1: 406, boards: [96, 156, 214, 272, 330, 388, 446], light: false, fade: '26,18,13' },
-  minimal: { name: 'Minimal Oak', image: require('@/assets/images/libraries/minimal.jpg'), w: 606, h: 540, x0: 200, x1: 406, boards: [96, 156, 214, 272, 330, 388, 446], light: true, fade: '222,213,198' },
-};
-export const SCENE_IDS = Object.keys(SCENES) as LibraryScene[];
-/** Rooms every reader has without unlocking. */
-export const FREE_SCENES: LibraryScene[] = ['classic', 'simple', 'minimal'];
+export { CANON, FREE_SCENES, SCENE_IDS, SCENES, toScene, type LibraryScene, type Scene } from './library-scenes';
 
 /** Cloth bindings in jewel tones; one per saga so a series reads as a set. */
 const BINDINGS = [
@@ -52,7 +34,7 @@ type Row = { spines: Spine[]; face: { book: ShelfBook; w: number; h: number } | 
  * Books you are reading stand face-out at the end of the top shelves, like
  * a bookshop display. Returns one page per bookcase.
  */
-function pack(books: ShelfBook[], scene: (typeof SCENES)[LibraryScene]) {
+function pack(books: ShelfBook[], scene: Scene) {
   const rows = scene.boards.length - 1;
   const width = scene.x1 - scene.x0 - 4;
   const rowH = (r: number) => scene.boards[r + 1] - scene.boards[r] - 6;
@@ -105,8 +87,13 @@ const holdProps = (book: ShelfBook, saga: string | undefined, row: number, onHol
 
 /** One book on the shelf: the binding takes its colours from the real cover, with gilt bands and a rounded, lit spine. */
 function SpineView({ s, scale, legible, left, top, row, onHold }: { s: Spine; scale: number; legible: boolean; left: number; top: number; row: number; onHold: Hold }) {
+  const { fonts } = useTheme();
   const w = s.w * scale;
   const h = s.h * scale;
+  // Spine title: capped by the spine's thickness, and small enough that its longest word
+  // fits the spine's length (up to about 0.95 em per letter, wide theme fonts included), so words are never split.
+  const longest = Math.max(1, ...spineTitle(s.book.title).split(/\s+/).map((x) => x.length));
+  const spineSize = Math.max(5, Math.min(w >= 30 ? w * 0.36 : w * 0.52, 13, (h * 0.78 - 12) / (longest * 0.95)));
   const cover = s.book.cover_url;
   return (
     <Press
@@ -128,10 +115,10 @@ function SpineView({ s, scale, legible, left, top, row, onHold }: { s: Spine; sc
       <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.06, height: Math.max(1, scale * 0.9), backgroundColor: GILT.gold }} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.06 + scale * 2, height: Math.max(0.5, scale * 0.45), backgroundColor: GILT.gold, opacity: 0.7 }} />
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: h * 0.06, height: Math.max(1, scale * 0.9), backgroundColor: GILT.gold }} />
-      {legible ? (
+      {legible && spineSize >= 7 ? (
         <View style={{ position: 'absolute', width: h * 0.78, height: w * 0.9, left: (w - h * 0.78) / 2, top: (h - w * 0.9) / 2, transform: [{ rotate: '-90deg' }], alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ backgroundColor: cover ? 'rgba(16,13,11,0.62)' : 'transparent', paddingHorizontal: 3, borderRadius: 2, maxWidth: '100%' }}>
-            <Text numberOfLines={w >= 30 ? 2 : 1} style={{ fontFamily: fonts.serifBold, fontSize: Math.min(w >= 30 ? w * 0.36 : w * 0.52, 13), lineHeight: Math.min(w >= 30 ? w * 0.4 : w * 0.8, 15), color: cover ? GILT.champagne : s.bind.ink, letterSpacing: 0.2, textAlign: 'center' }}>
+            <Text numberOfLines={w >= 30 ? 2 : 1} style={{ fontFamily: fonts.serifBold, fontSize: spineSize, lineHeight: Math.round(spineSize * 1.12), color: cover ? GILT.champagne : s.bind.ink, letterSpacing: 0.2, textAlign: 'center' }}>
               {spineTitle(s.book.title)}
             </Text>
           </View>
@@ -162,6 +149,7 @@ function FaceOut({ book, w, h, left, top, row, onHold }: { book: ShelfBook; w: n
  * display serif, the author and the saga, on a walnut plate with a gilt edge.
  */
 export function BookCaption({ book, saga }: { book: ShelfBook; saga?: string }) {
+  const { fonts } = useTheme();
   const title = spineTitle(book.title);
   return (
     <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ alignSelf: 'center', maxWidth: 360, width: '92%', flexDirection: 'row', gap: spacing.md, alignItems: 'center', padding: spacing.md, borderRadius: 16, borderWidth: 1.5, borderColor: GILT.gold, backgroundColor: 'rgba(22,15,10,0.95)', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}>
@@ -196,6 +184,7 @@ export type RoomFill = { width: number; height: number; insetTop: number; insetB
  * if the shelves are taller than the space between the overlays.
  */
 export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { scene: LibraryScene; books: ShelfBook[]; locked?: boolean; empty?: string; fill?: RoomFill }) {
+  const { fonts } = useTheme();
   const scene = SCENES[sceneId];
   const [measured, setWidth] = useState(0);
   const [close, setClose] = useState(true);
@@ -299,7 +288,7 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
     const startY = Math.max(0, want);
     const padBottom = Math.max(0, fill.height - (viewH + padTop - startY));
     return (
-      <View style={{ width: fill.width, height: fill.height, backgroundColor: scene.fade ? `rgb(${scene.fade})` : GILT.black }}>
+      <View style={{ width: fill.width, height: fill.height, backgroundColor: `rgb(${scene.fade})` }}>
         <ScrollView
           key={`${sceneId}-${Math.round(scale * 100)}`}
           ref={scroller}
@@ -309,7 +298,7 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
           contentContainerStyle={{ paddingTop: padTop, paddingBottom: padBottom }} showsVerticalScrollIndicator={false} bounces={false}>
           {room}
           {/* The painting fades into the dark below it instead of ending on a hard edge. */}
-          {padBottom > 0 ? <LinearGradient pointerEvents="none" colors={[`rgba(${scene.fade ?? '16,13,11'},0)`, `rgb(${scene.fade ?? '16,13,11'})`]} style={{ position: 'absolute', left: 0, right: 0, top: padTop + viewH - 90, height: 90 }} /> : null}
+          {padBottom > 0 ? <LinearGradient pointerEvents="none" colors={[`rgba(${scene.fade},0)`, `rgb(${scene.fade})`]} style={{ position: 'absolute', left: 0, right: 0, top: padTop + viewH - 90, height: 90 }} /> : null}
         </ScrollView>
         {notice}
         <View pointerEvents="box-none" style={{ position: 'absolute', right: spacing.md, bottom: fill.insetBottom + spacing.sm }}>
@@ -334,11 +323,6 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
       ) : (
         <View style={{ aspectRatio: 1 }} />
       )}
-      <View pointerEvents="box-none" style={{ position: 'absolute', top: 8, left: 0, right: 0, alignItems: 'center' }}>
-        <Cartouche size="sm">
-          <CartoucheText size={14}>{scene.name}</CartoucheText>
-        </Cartouche>
-      </View>
       <View style={{ position: 'absolute', bottom: 8, right: 8, flexDirection: 'row', gap: 6 }}>
         {pager}
         <Press

@@ -10,10 +10,10 @@ import { toAppError } from '@/lib/errors';
 import { qk } from '@/lib/query-client';
 import { setGoal } from '@/services/library';
 import { updatePreferences } from '@/services/profile';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 export default function Goals() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const year = new Date().getFullYear();

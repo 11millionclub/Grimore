@@ -10,11 +10,11 @@ import { useMyId } from '@/hooks/queries';
 import { ReportButton, ReportedGate } from '@/components/report-button';
 import { ReviewTags } from '@/components/review-tags';
 import { getBookReviews } from '@/services/social';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 export default function Reviews() {
   const { bookId } = useLocalSearchParams<{ bookId: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const [f, setF] = useState<'all' | 'friends' | 'six' | 'spoilers'>('all');
   const [sort, setSort] = useState<'top' | 'new'>('top');

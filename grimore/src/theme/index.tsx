@@ -1,36 +1,107 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import * as Font from 'expo-font';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useColorScheme } from 'react-native';
 
-import { appTheme, useAppTheme } from './app-themes';
-import { palettes, type Palette } from './colors';
-import { fonts, layout, motion, radius, spacing, typeScale } from './tokens';
+import { barColors, genre, schemeFor, useAppTheme, type BarColors, type Genre, type GenreId, type Scheme, type ThemeMode } from './app-themes';
+import { type Palette } from './colors';
+import { GENRE_FONTS, type FontSet } from './font-sets';
+import { buildType, layout, motion, radius, spacing, type TypeScale } from './tokens';
 
 export * from './app-themes';
 export * from './colors';
+export * from './font-sets';
 export * from './tokens';
 
 export type Theme = {
-  scheme: 'light' | 'dark';
+  genre: GenreId;
+  mode: ThemeMode;
+  scheme: Scheme;
   colors: Palette;
+  fonts: FontSet;
+  type: TypeScale;
+  bar: BarColors;
 };
 
-const IVORY: Theme = { scheme: 'light', colors: palettes.light };
-const ThemeContext = createContext<Theme>(IVORY);
+export function makeTheme(g: Genre, wanted: Scheme, mode: ThemeMode = wanted): Theme {
+  const scheme = schemeFor(g, wanted);
+  return { genre: g.id, mode, scheme, colors: g.palettes[scheme], fonts: g.fonts, type: buildType(g.fonts), bar: barColors(g, scheme) };
+}
 
-/** The reader's chosen app theme (Ivory by default). */
+const DEFAULT = makeTheme(genre('academia'), 'light');
+const ThemeContext = createContext<Theme>(DEFAULT);
+const ReadyContext = createContext(false);
+
+const loaded = new Set<GenreId>();
+const loading = new Map<GenreId, Promise<void>>();
+
+/** Loads one genre's font files (once). Other genres' files are never fetched. */
+export function loadGenreFonts(id: GenreId): Promise<void> {
+  if (loaded.has(id)) return Promise.resolve();
+  let p = loading.get(id);
+  if (!p) {
+    p = Font.loadAsync(GENRE_FONTS[id].assets())
+      .catch(() => undefined) // a font that fails to load falls back to the system face
+      .then(() => {
+        loaded.add(id);
+      });
+    loading.set(id, p);
+  }
+  return p;
+}
+
+/** The scheme a mode resolves to on this device. */
+export function useResolvedScheme(mode: ThemeMode): Scheme {
+  const system = useColorScheme();
+  return mode === 'system' ? (system === 'dark' ? 'dark' : 'light') : mode;
+}
+
+/**
+ * The reader's genre theme. Only the active genre's fonts are loaded; while a
+ * newly picked genre's fonts load, the previous theme stays on screen so text
+ * never flashes in a fallback face.
+ */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const id = useAppTheme((s) => s.id);
-  const value = useMemo<Theme>(() => {
-    const t = appTheme(id);
-    return { scheme: t.scheme, colors: t.colors };
-  }, [id]);
+  const wanted = useAppTheme((s) => s.genre);
+  const mode = useAppTheme((s) => s.mode);
+  const scheme = useResolvedScheme(mode);
+  const [shown, setShown] = useState<GenreId | null>(() => (loaded.has(wanted) ? wanted : null));
+
+  useEffect(() => {
+    let live = true;
+    void loadGenreFonts(wanted).then(() => {
+      if (live) setShown(wanted);
+    });
+    return () => {
+      live = false;
+    };
+  }, [wanted]);
+
+  const value = useMemo<Theme>(() => makeTheme(genre(shown ?? wanted), scheme, mode), [shown, wanted, scheme, mode]);
+  return (
+    <ReadyContext.Provider value={shown !== null}>
+      <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    </ReadyContext.Provider>
+  );
+}
+
+/** True once the active theme's fonts are ready. */
+export const useThemeReady = () => useContext(ReadyContext);
+
+/** The current genre by lamplight, for a subtree that needs a dark surround (camera). */
+export function DarkTheme({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  // Coastal has no dark variant: its camera surround borrows Minimalist Dark.
+  const value = useMemo(() => {
+    const g = genre(t.genre);
+    return makeTheme(g.variants.includes('dark') ? g : genre('minimalist'), 'dark', 'dark');
+  }, [t.genre]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
-/** Lamplight palette for a subtree that needs a dark surround (camera). */
-export function DarkTheme({ children }: { children: ReactNode }) {
-  return <ThemeContext.Provider value={DARK}>{children}</ThemeContext.Provider>;
+/** Renders a subtree in a given theme (live previews in the theme picker). */
+export function ThemeScope({ theme, children }: { theme: Theme; children: ReactNode }) {
+  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }
-const DARK: Theme = { scheme: 'dark', colors: palettes.dark };
 
 export function useTheme(): Theme {
   return useContext(ThemeContext);
@@ -44,4 +115,5 @@ export function makeStyles<T>(factory: (theme: Theme) => T) {
   };
 }
 
-export const tokens = { spacing, radius, fonts, typeScale, motion, layout };
+export const tokens = { spacing, radius, motion, layout };
+export * from './story';

@@ -7,11 +7,11 @@ import { CheckCircleIcon } from '@/components/icons';
 import { Cover, EmptyState, Press, Screen, SectionHead, Text } from '@/components/ui';
 import { useMyId } from '@/hooks/queries';
 import { booksByAuthor, myBookIds } from '@/services/discover';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 export default function Author() {
   const { name } = useLocalSearchParams<{ name: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const q = useQuery({ queryKey: ['author', name], queryFn: () => booksByAuthor(name) });
   const mine = useQuery({ queryKey: ['myBookIds', me], queryFn: () => myBookIds(me) });

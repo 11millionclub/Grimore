@@ -48,14 +48,12 @@ test.describe('@mock Houses', () => {
     if (shots) await page.screenshot({ path: `${shots}/h-room.png`, fullPage: true });
   });
 
-  test('Corner editor has a House tab with starter, earned and collection', async ({ page }) => {
+  test('Customise no longer has a House tab; reset returns a section to the default', async ({ page }) => {
     await page.goto('/corner/edit');
-    await page.getByText(en.shop.houseTab, { exact: true }).click();
-    await expect(page.getByText(en.shop.starter)).toBeVisible();
-    await expect(page.getByText(en.shop.earnedHint)).toBeVisible();
-    await expect(page.getByText(en.shop.collection)).toBeVisible();
-    await expect(page.getByText('Weavers collection')).toBeVisible();
-    if (shots) await page.screenshot({ path: `${shots}/h-shop.png`, fullPage: true });
+    await expect(page.getByText(en.shop.houseTab, { exact: true })).toHaveCount(0);
+    const reset = page.getByTestId('reset-frame');
+    await reset.click();
+    await expect(page.getByRole('button', { name: /^Gold/ })).not.toHaveAttribute('aria-selected', 'true');
   });
 
   test('Play shows the House Cup', async ({ page }) => {

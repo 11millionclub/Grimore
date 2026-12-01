@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, G, Image as SvgImage, Line, LinearGradient, Path, Polygon, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 
-import { fonts, GILT } from '@/theme';
+import { GILT, useTheme } from '@/theme';
 import { hash, spineTitle } from '@/utils/sagas';
 
 /** Dark grounds for the wedges: burgundy, forest, walnut, midnight, plum and smoke. */
@@ -55,6 +55,7 @@ export type WheelSlot = { id: string; title: string; cover_url?: string | null }
  * wedge under the gem.
  */
 export const BookWheel = forwardRef<WheelHandle, { slots: WheelSlot[]; size: number; reduceMotion?: boolean; highlight?: boolean }>(function BookWheel({ slots, size, reduceMotion, highlight }, ref) {
+  const { fonts } = useTheme();
   const rot = useSharedValue(0);
   const glow = useSharedValue(0);
   // Where the wheel came to rest, so every title can be turned to read upright on screen.

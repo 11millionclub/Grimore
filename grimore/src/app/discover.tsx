@@ -23,7 +23,7 @@ import {
   type DiscoverQuery,
 } from "@/services/discover-filter";
 import { genreTiles } from "@/services/discover";
-import { fonts, radius, spacing, useTheme } from "@/theme";
+import { radius, spacing, useTheme } from '@/theme';
 import { tagLabel, TROPES } from "@/utils/review-tags";
 
 const EMPTY: DiscoverQuery = {
@@ -64,7 +64,7 @@ function Row({ title, children }: { title: string; children: ReactNode }) {
 
 /** Find books by mood, trope, spice, length and genre. */
 export default function Discover() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const [q, setQ] = useState<DiscoverQuery>(EMPTY);
   const query = useDebounced(q, 250);
   const moods = useQuery({

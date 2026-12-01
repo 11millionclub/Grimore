@@ -1,8 +1,4 @@
-import { CormorantGaramond_500Medium_Italic, CormorantGaramond_600SemiBold, CormorantGaramond_700Bold } from '@expo-google-fonts/cormorant-garamond';
-import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold } from '@expo-google-fonts/geist';
-import { GeistMono_500Medium, GeistMono_600SemiBold } from '@expo-google-fonts/geist-mono';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { useFonts } from 'expo-font';
 import * as Linking from 'expo-linking';
 import { Stack, type NativeStackNavigationOptions } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -23,28 +19,17 @@ import { getMaintenance } from '@/services/app-config';
 import { consumeAuthLink } from '@/services/auth';
 import { pendingInvite, redeemInvite } from '@/services/invites';
 import { startSessionListener, useSessionStore } from '@/stores/session';
-import { ThemeProvider, appTheme, spacing, useAppTheme, useTheme } from '@/theme';
+import { ThemeProvider, parseThemeValue, spacing, themeValue, useAppTheme, useTheme, useThemeReady } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 startSessionListener();
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    Geist_400Regular,
-    Geist_500Medium,
-    Geist_600SemiBold,
-    Geist_700Bold,
-    GeistMono_500Medium,
-    GeistMono_600SemiBold,
-    CormorantGaramond_500Medium_Italic,
-    CormorantGaramond_600SemiBold,
-    CormorantGaramond_700Bold,
-  });
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <QueryClientProvider client={queryClient}>{fontsLoaded || fontError ? <Navigation /> : null}</QueryClientProvider>
+          <QueryClientProvider client={queryClient}><Gate /></QueryClientProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -53,6 +38,11 @@ export default function RootLayout() {
 
 const sheet: NativeStackNavigationOptions = { presentation: 'formSheet', sheetAllowedDetents: [0.75, 1], sheetGrabberVisible: false, sheetCornerRadius: 18 };
 const fullscreen: NativeStackNavigationOptions = { presentation: 'fullScreenModal', animation: 'slide_from_bottom' };
+
+/** Waits for the active theme's fonts (only that theme's files are loaded). */
+function Gate() {
+  return useThemeReady() ? <Navigation /> : null;
+}
 
 function Navigation() {
   const theme = useTheme();
@@ -68,7 +58,12 @@ function Navigation() {
   const setAppTheme = useAppTheme((s) => s.set);
   const savedTheme = prefs.data?.app_theme;
   useEffect(() => {
-    if (savedTheme) setAppTheme(appTheme(savedTheme).id);
+    if (!savedTheme) return;
+    const now = useAppTheme.getState();
+    if (now.accountValue === savedTheme) return; // already applied; a newer local choice stands
+    now.setAccountValue(savedTheme);
+    const p = parseThemeValue(savedTheme);
+    if (themeValue(now.genre, now.mode) !== themeValue(p.genre, p.mode)) setAppTheme(p.genre, p.mode);
   }, [savedTheme, setAppTheme]);
 
   const signedIn = !!session;

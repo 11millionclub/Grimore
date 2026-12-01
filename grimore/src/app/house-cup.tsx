@@ -5,12 +5,13 @@ import { View } from 'react-native';
 
 import { CaretRightIcon } from '@/components/icons';
 import { PointsLink } from '@/components/house-cup-card';
+import { HouseName } from '@/components/house-name';
 import { Sigil } from '@/components/sigil';
 import { Press, Screen, SectionHead, Skeleton, Text } from '@/components/ui';
 import { useMyHouse } from '@/hooks/queries';
 import { useTranslation } from '@/i18n';
 import { getDuels, getStandings, listSeasons, myPoints } from '@/services/houses';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { DUEL_PAIRS, HOUSE_NAMES, houseInk, houseTokens, themedHouse } from '@/theme/houses';
 
 const ROWS: [string, string][] = [
@@ -24,8 +25,7 @@ const ROWS: [string, string][] = [
 
 /** The House Cup: season standings by points per active member, this week's duels and your contribution. */
 export function HouseCupView({ embedded = false }: { embedded?: boolean }) {
-  const { colors, scheme } = useTheme();
-  const dark = scheme === 'dark';
+  const { colors, fonts } = useTheme();
   const { t } = useTranslation();
   const mine = useMyHouse();
   const h = mine.data?.house ?? null;
@@ -75,7 +75,7 @@ export function HouseCupView({ embedded = false }: { embedded?: boolean }) {
         {standings.isLoading
           ? [0, 1, 2, 3].map((k) => <Skeleton key={k} height={64} rounded={radius.card} />)
           : rows.map((r, i) => {
-              const tk = themedHouse(r.house, dark);
+              const tk = themedHouse(r.house, colors);
               const me = r.house === h;
               return (
                 <Press
@@ -92,9 +92,7 @@ export function HouseCupView({ embedded = false }: { embedded?: boolean }) {
                     <Sigil house={r.house} size={24} color={tk.onPrimary} label={false} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ fontFamily: fonts.display, fontSize: 19 }} color={tk.ink}>
-                      {HOUSE_NAMES[r.house]}
-                    </Text>
+                    <HouseName house={r.house} size={19} color={tk.ink} />
                     <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surface2, marginTop: 4, overflow: 'hidden' }}>
                       <View style={{ width: `${top ? Math.max(4, (r.perMember / top) * 100) : 4}%`, height: '100%', backgroundColor: tk.primary }} />
                     </View>
@@ -129,12 +127,12 @@ export function HouseCupView({ embedded = false }: { embedded?: boolean }) {
               <View key={a} style={{ backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, padding: spacing.md }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Sigil house={a} size={18} color={houseInk(a, dark)} label={false} />
+                    <Sigil house={a} size={18} color={houseInk(a, colors)} label={false} />
                     <Text variant="bodyStrong">{HOUSE_NAMES[a]}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Text variant="bodyStrong">{HOUSE_NAMES[b]}</Text>
-                    <Sigil house={b} size={18} color={houseInk(b, dark)} label={false} />
+                    <Sigil house={b} size={18} color={houseInk(b, colors)} label={false} />
                   </View>
                 </View>
                 <View style={{ flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', marginTop: spacing.sm }}>
@@ -156,8 +154,8 @@ export function HouseCupView({ embedded = false }: { embedded?: boolean }) {
       {h ? (
         <View style={{ marginTop: spacing.xxl }}>
           <SectionHead title={t('cup.you')} />
-          <View style={{ marginHorizontal: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: houseInk(h, dark), padding: spacing.base }}>
-            <Text style={{ fontFamily: fonts.display, fontSize: 20 }} color={houseInk(h, dark)}>
+          <View style={{ marginHorizontal: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: houseInk(h, colors), padding: spacing.base }}>
+            <Text style={{ fontFamily: fonts.display, fontSize: 20 }} color={houseInk(h, colors)}>
               {t('cup.yourPoints', { n: total, house: HOUSE_NAMES[h] })}
             </Text>
             {ROWS.filter(([k]) => k !== 'duel' && points.data?.[k]).map(([k]) => (

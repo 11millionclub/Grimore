@@ -1,33 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Banner, DEFAULT_LOOK, FRAMES, FramedAvatar, NAME_STYLES, PACKS, Plank, SHELVES, StyledName, THEMES, ThemeFill, type CornerLook } from '@/components/corner';
-import { CaretRightIcon, CheckIcon, CrownSimpleIcon, MusicNotesIcon, PencilSimpleIcon, XIcon } from '@/components/icons';
+import { DEFAULT_LOOK, FRAME_CHOICES, FRAMES, FramedAvatar, frameName, NAME_STYLES, Plank, SHELVES, StyledName, type CornerLook } from '@/components/corner';
+import { CaretRightIcon, CheckIcon, CrownSimpleIcon, MusicNotesIcon, PencilSimpleIcon } from '@/components/icons';
 import { Btn, Press, Text, toast } from '@/components/ui';
-import { HouseBadge, ReaderMarks } from '@/components/house-badge';
-import { Sigil } from '@/components/sigil';
 import { useCorner, useMyHouse, useMyId, useMyProfile, usePaywalls, useShop } from '@/hooks/queries';
 import { useTranslation } from '@/i18n';
-import { bannersIcanWear } from '@/services/communities';
 import { myItems as getMyItems } from '@/services/houses';
-import { HOUSE_NAMES, houseTokens, type HouseId } from '@/theme/houses';
 import { toAppError } from '@/lib/errors';
 import { qk } from '@/lib/query-client';
 import { ALL_WIDGETS, saveCorner, WIDGETS, type CornerItem, type Widget } from '@/services/corner';
 import { money } from '@/utils/money';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { genre, radius, spacing, useTheme } from '@/theme';
 
-type Tab = 'house' | 'themes' | 'blocks' | 'frames' | 'shelf' | 'extras';
+type Tab = 'blocks' | 'frames' | 'shelf' | 'name';
 type Draft = CornerLook & { widgets: string[]; status_text: string; song: string; community_banner_id: string | null };
-const KIND_FIELD: Record<string, keyof CornerLook> = { theme: 'theme', frame: 'frame', shelf: 'shelf', name: 'name_style', pack: 'pack' };
+// Banner themes, sticker packs, community banners and the House tab are no longer offered:
+// several did not render and one crashed the editor. Saved values stay in the database
+// and are simply not shown. Only these kinds are edited here.
+const KIND_FIELD: Record<string, keyof CornerLook> = { frame: 'frame', shelf: 'shelf', name: 'name_style' };
+type EditField = 'frame' | 'shelf' | 'name_style';
 
 export default function EditCorner() {
-  const { colors } = useTheme();
+  const { colors, fonts, genre: themeId } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const me = useMyId()!;
@@ -35,12 +34,11 @@ export default function EditCorner() {
   const profile = useMyProfile();
   const saved = useCorner(me);
   const shop = useShop();
-  const [tab, setTab] = useState<Tab>('themes');
+  const [tab, setTab] = useState<Tab>('frames');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [openedAt] = useState(() => Date.now());
   const myHouse = useMyHouse();
-  const wearable = useQuery({ queryKey: ['wearable-banners', me], queryFn: () => bannersIcanWear(me) });
   const myItems = useQuery({ queryKey: ['myItems', me], queryFn: () => getMyItems(me) });
   const base: Draft = saved.data
     ? { theme: saved.data.theme, frame: saved.data.frame, shelf: saved.data.shelf, name_style: saved.data.name_style, pack: saved.data.pack, widgets: saved.data.widgets, status_text: saved.data.status_text ?? '', song: saved.data.song ?? '', community_banner_id: saved.data.community_banner_id }
@@ -90,28 +88,23 @@ export default function EditCorner() {
     if (!KIND_FIELD[it.kind]) return it.kind === 'icon' ? toast(t('shop.iconNote')) : undefined;
     if (it.source === 'starter' && it.house_id !== myHouse.data?.house) return toast(t('errors.item_house_locked'));
     if (it.source === 'earned' && !mine.has(it.key)) return toast(t('shop.locked'));
-    set({ [KIND_FIELD[it.kind]]: it.key.split(':')[1] } as Partial<Draft>);
-  };
-  const active = (it: CornerItem) => !!KIND_FIELD[it.kind] && d[KIND_FIELD[it.kind]] === it.key.split(':')[1];
-  const preview = (it: CornerItem) => {
+    const field = KIND_FIELD[it.kind] as EditField;
     const v = it.key.split(':')[1];
-    if (it.kind === 'theme') return <View style={{ height: 92, borderRadius: radius.tile, overflow: 'hidden' }}><ThemeFill theme={v} /></View>;
-    if (it.kind === 'frame') return <View style={{ height: 92, borderRadius: radius.tile, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>{FRAMES[v] ? <FramedAvatar frame={v} uri={profile.data?.avatar_url} name={name} size={44} /> : null}</View>;
-    if (it.kind === 'name') return <View style={{ height: 92, borderRadius: radius.tile, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>{NAME_STYLES[v] ? <StyledName name={name.split(' ')[0]} style={v} size={17} /> : null}</View>;
-    if (it.kind === 'pack') {
-      const pk = PACKS[v] ?? PACKS.none;
-      return <View style={{ height: 92, borderRadius: radius.tile, backgroundColor: colors.surface2, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 4, padding: 4 }}>{pk.icons.slice(0, 8).map((I, i) => <I key={i} size={18} weight="fill" color={pk.color} />)}</View>;
-    }
-    const h = it.house_id as HouseId | null;
-    if (it.kind === 'badge' && h) return <View style={{ height: 92, borderRadius: radius.tile, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}><HouseBadge house={h} size={26} named /></View>;
-    if (it.kind === 'icon' && h) return <View style={{ height: 92, borderRadius: radius.tile, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 60, height: 60, borderRadius: 14, backgroundColor: houseTokens[h].primary, alignItems: 'center', justifyContent: 'center' }}><Sigil house={h} size={34} color={houseTokens[h].onPrimary} label={false} /></View></View>;
-    if (it.kind === 'card' && h) return <View style={{ height: 92, borderRadius: radius.tile, backgroundColor: houseTokens[h].primary, alignItems: 'center', justifyContent: 'center' }}><Sigil house={h} size={30} color={houseTokens[h].onPrimary} label={false} /><Text variant="micro" color={houseTokens[h].onPrimary}>WRAPPED</Text></View>;
-    return <View style={{ height: 92, borderRadius: radius.tile, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center', opacity: mine.has(it.key) ? 1 : 0.45 }}><ReaderMarks keys={[it.key]} size={34} /></View>;
+    // Tapping the selected item again unselects it and goes back to the default.
+    set({ [field]: d[field] === v ? DEFAULT_LOOK[field] : v } as Partial<Draft>);
   };
-  const myH = myHouse.data?.house ?? null;
-  const starter = items.filter((i) => i.source === 'starter' && i.house_id === myH);
-  const earned = items.filter((i) => i.source === 'earned');
-  const collection = items.filter((i) => i.source === 'paid').sort((a, b) => Number(b.house_id === myH) - Number(a.house_id === myH));
+  const reset = (field: EditField) => set({ [field]: DEFAULT_LOOK[field] } as Partial<Draft>);
+  const resetRow = (field: EditField) => (
+    <Press testID={`reset-${field}`} accessibilityRole="button" disabled={d[field] === DEFAULT_LOOK[field]} onPress={() => reset(field)} style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center', marginBottom: spacing.sm, opacity: d[field] === DEFAULT_LOOK[field] ? 0.45 : 1 }}>
+      <Text variant="small" tone="accent" style={{ fontFamily: fonts.semibold }}>
+        Reset to default
+      </Text>
+    </Press>
+  );
+  // Black, White and Gold in every theme, plus two frames in the active theme's colours.
+  const themeFrames = genre(themeId).frames;
+  const frameItems: CornerItem[] = FRAME_CHOICES.map((f, i) => ({ key: `frame:${f}`, kind: 'frame', name: frameName(f, themeFrames), price_cents: null, sort_order: i }) as CornerItem);
+  const active = (it: CornerItem) => !!KIND_FIELD[it.kind] && d[KIND_FIELD[it.kind]] === it.key.split(':')[1];
   const name = profile.data?.display_name ?? profile.data?.username ?? 'You';
 
   return (
@@ -131,7 +124,7 @@ export default function EditCorner() {
       </View>
 
       <View style={{ marginHorizontal: spacing.base, height: 176, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', backgroundColor: colors.bg }}>
-        <Banner look={{ ...d, banner_url: wearable.data?.find((w) => w.id === d.community_banner_id)?.banner_url ?? null }} height={110} />
+        <View style={{ height: 110, backgroundColor: colors.surface2, borderBottomWidth: 1, borderBottomColor: colors.line }} />
         <View style={{ marginTop: -36, flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md, paddingHorizontal: spacing.base }}>
           <FramedAvatar frame={d.frame} uri={profile.data?.avatar_url} name={name} size={56} />
           <View style={{ paddingBottom: 2, flex: 1 }}>
@@ -150,9 +143,9 @@ export default function EditCorner() {
           <Plank shelf={d.shelf} theme={d.theme} height={8} />
         </View>
         {cart.length ? (
-          <View style={{ position: 'absolute', right: 8, top: 8, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.full, backgroundColor: 'rgba(0,0,0,0.7)', paddingHorizontal: 10, paddingVertical: 4 }}>
-            <CrownSimpleIcon size={12} weight="fill" color="#fff" />
-            <Text variant="micro" color="#fff">
+          <View style={{ position: 'absolute', right: 8, top: 8, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.full, backgroundColor: colors.accent, paddingHorizontal: 10, paddingVertical: 4 }}>
+            <CrownSimpleIcon size={12} weight="fill" color={colors.onAccent} />
+            <Text variant="micro" color={colors.onAccent}>
               Preview
             </Text>
           </View>
@@ -162,12 +155,10 @@ export default function EditCorner() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: spacing.base, paddingVertical: spacing.md, gap: spacing.sm }}>
         {(
           [
-            ...(myHouse.data?.house ? ([['house', t('shop.houseTab')]] as [Tab, string][]) : []),
-            ['themes', 'Theme'],
-            ['blocks', 'Blocks'],
             ['frames', 'Frame'],
             ['shelf', 'Shelf'],
-            ['extras', 'Name and stickers'],
+            ['name', 'Name style'],
+            ['blocks', 'Blocks'],
           ] as [Tab, string][]
         ).map(([id, label]) => (
           <Press key={id} onPress={() => setTab(id)} style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.full, justifyContent: 'center', backgroundColor: tab === id ? colors.ink : colors.surface2 }}>
@@ -179,104 +170,23 @@ export default function EditCorner() {
       </ScrollView>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: spacing.base, paddingBottom: insets.bottom + 120 }}>
-        {tab === 'house' && myH ? (
-          <View style={{ gap: spacing.xl }}>
-            <View>
-              <Text variant="h2" style={{ fontSize: 14 }}>{t('shop.starter')}</Text>
-              <Text variant="caption" tone="muted" style={{ marginBottom: spacing.sm }}>{t('shop.starterHint', { member: t(`houses.${myH}.member`) })}</Text>
-              <Grid>
-                {starter.map((it) => (
-                  <ShopTile key={it.key} item={it} owned active={active(it)} onPress={() => pick(it)}>
-                    {preview(it)}
-                  </ShopTile>
-                ))}
-              </Grid>
-            </View>
-            <View>
-              <Text variant="h2" style={{ fontSize: 14 }}>{t('shop.earned')}</Text>
-              <Text variant="caption" tone="muted" style={{ marginBottom: spacing.sm }}>{t('shop.earnedHint')}</Text>
-              <Grid>
-                {earned.map((it) => (
-                  <ShopTile key={it.key} item={it} owned={mine.has(it.key)} active={false} onPress={() => pick(it)} status={mine.has(it.key) ? t('shop.owned') : t('shop.locked')}>
-                    {preview(it)}
-                  </ShopTile>
-                ))}
-              </Grid>
-            </View>
-            <View>
-              <Text variant="h2" style={{ fontSize: 14 }}>{t('shop.collection')}</Text>
-              <Text variant="caption" tone="muted" style={{ marginBottom: spacing.sm }}>{t('shop.collectionHint')}</Text>
-              <Grid>
-                {collection.map((it) => (
-                  <ShopTile
-                    key={it.key}
-                    item={it}
-                    owned={isOwned(it)}
-                    active={active(it)}
-                    onPress={() => pick(it)}
-                    tag={it.house_id && it.house_id !== myH ? t('shop.otherHouse', { house: HOUSE_NAMES[it.house_id as HouseId] }) : undefined}
-                  >
-                    {preview(it)}
-                  </ShopTile>
-                ))}
-              </Grid>
-            </View>
-          </View>
-        ) : null}
-        {tab === 'themes' && (wearable.data ?? []).length ? (
-          <View style={{ marginBottom: spacing.lg }}>
-            <Text variant="h2" style={{ fontSize: 14 }}>
-              From your communities
-            </Text>
-            <Text variant="caption" tone="muted" style={{ marginBottom: spacing.sm }}>
-              Banners of paid communities you belong to, while your membership is active.
-            </Text>
-            <View style={{ gap: spacing.sm }}>
-              {(wearable.data ?? []).map((w) => {
-                const on = d.community_banner_id === w.id;
-                return (
-                  <Press
-                    key={w.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${w.name} banner`}
-                    onPress={() => set({ community_banner_id: on ? null : w.id })}
-                    style={{ borderRadius: radius.tile, borderWidth: 2, borderColor: on ? colors.accent : 'transparent', overflow: 'hidden' }}
-                  >
-                    <Image source={{ uri: w.banner_url }} style={{ width: '100%', aspectRatio: 3 }} contentFit="cover" />
-                    <Text variant="caption" style={{ padding: 6 }}>
-                      {w.name}
-                      {on ? ' · In use' : ''}
-                    </Text>
-                  </Press>
-                );
-              })}
-            </View>
-          </View>
-        ) : null}
-        {tab === 'themes' ? (
-          <Grid>
-            {kindItems('theme').map((it) => (
-              <ShopTile key={it.key} item={it} owned={isOwned(it)} active={active(it)} onPress={() => pick(it)} tag={THEMES[it.key.split(':')[1]]?.kind === 'linear' && (THEMES[it.key.split(':')[1]] as { animated?: boolean }).animated ? 'Animated' : undefined}>
-                <View style={{ height: 92, borderRadius: radius.tile, overflow: 'hidden' }}>
-                  <ThemeFill theme={it.key.split(':')[1]} />
-                </View>
-              </ShopTile>
-            ))}
-          </Grid>
-        ) : null}
         {tab === 'frames' ? (
+          <View>
+          {resetRow('frame')}
           <Grid>
-            {kindItems('frame').map((it) => (
-              <ShopTile key={it.key} item={it} owned={isOwned(it)} active={active(it)} onPress={() => pick(it)}>
+            {frameItems.map((it) => (
+              <ShopTile key={it.key} item={it} owned active={active(it) || (it.key === 'frame:theme-a' && d.frame === 'ember')} onPress={() => pick(it)}>
                 <View style={{ height: 92, borderRadius: radius.tile, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
                   {FRAMES[it.key.split(':')[1]] ? <FramedAvatar frame={it.key.split(':')[1]} uri={profile.data?.avatar_url} name={name} size={44} /> : null}
                 </View>
               </ShopTile>
             ))}
           </Grid>
+          </View>
         ) : null}
         {tab === 'shelf' ? (
+          <View>
+          {resetRow('shelf')}
           <Grid>
             {kindItems('shelf').map((it) => (
               <ShopTile key={it.key} item={it} owned={isOwned(it)} active={active(it)} onPress={() => pick(it)}>
@@ -291,40 +201,20 @@ export default function EditCorner() {
               </ShopTile>
             ))}
           </Grid>
+          </View>
         ) : null}
-        {tab === 'extras' ? (
-          <View style={{ gap: spacing.lg }}>
-            <View>
-              <Text variant="small" tone="muted" style={{ fontFamily: fonts.semibold, marginBottom: spacing.sm }}>
-                Name style
-              </Text>
-              <Grid>
-                {kindItems('name').map((it) => (
-                  <ShopTile key={it.key} item={it} owned={isOwned(it)} active={active(it)} onPress={() => pick(it)}>
-                    <View style={{ height: 64, borderRadius: radius.tile, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                      {NAME_STYLES[it.key.split(':')[1]] ? <StyledName name={name.split(' ')[0]} style={it.key.split(':')[1]} size={17} /> : null}
-                    </View>
-                  </ShopTile>
-                ))}
-              </Grid>
-            </View>
-            <View>
-              <Text variant="small" tone="muted" style={{ fontFamily: fonts.semibold, marginBottom: spacing.sm }}>
-                Banner stickers
-              </Text>
-              <Grid>
-                {kindItems('pack').map((it) => {
-                  const p = PACKS[it.key.split(':')[1]] ?? PACKS.none;
-                  return (
-                    <ShopTile key={it.key} item={it} owned={isOwned(it)} active={active(it)} onPress={() => pick(it)}>
-                      <View style={{ height: 64, borderRadius: radius.tile, backgroundColor: colors.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                        {p.icons.length ? p.icons.map((I, i) => <I key={i} size={20} weight="fill" color={p.color} style={{ transform: [{ rotate: `${(i - 1.5) * 10}deg` }] }} />) : <XIcon size={20} color={colors.faint} />}
-                      </View>
-                    </ShopTile>
-                  );
-                })}
-              </Grid>
-            </View>
+        {tab === 'name' ? (
+          <View>
+            {resetRow('name_style')}
+            <Grid>
+              {kindItems('name').map((it) => (
+                <ShopTile key={it.key} item={it} owned={isOwned(it)} active={active(it)} onPress={() => pick(it)}>
+                  <View style={{ height: 64, borderRadius: radius.tile, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
+                    {NAME_STYLES[it.key.split(':')[1]] ? <StyledName name={name.split(' ')[0]} style={it.key.split(':')[1]} size={17} /> : null}
+                  </View>
+                </ShopTile>
+              ))}
+            </Grid>
           </View>
         ) : null}
         {tab === 'blocks' ? (
@@ -457,13 +347,13 @@ function Grid({ children }: { children: ReactNode }) {
 }
 
 function ShopTile({ item, owned, active, onPress, tag, status, children }: { item: CornerItem; owned: boolean; active: boolean; onPress: () => void; tag?: string; status?: string; children: ReactNode }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
-    <Press onPress={onPress} accessibilityState={{ selected: active }} accessibilityLabel={`${item.name}${item.price_cents && !owned ? `, ${money(item.price_cents)}` : ''}`} style={{ width: '31.5%' }}>
+    <Press onPress={onPress} accessibilityState={{ selected: active }} aria-selected={active} accessibilityLabel={`${item.name}${item.price_cents && !owned ? `, ${money(item.price_cents)}` : ''}`} style={{ width: '31.5%' }}>
       <View style={{ borderRadius: 16, padding: 4, borderWidth: 2, borderColor: active ? colors.accent : 'transparent' }}>{children}</View>
       {tag ? (
-        <View style={{ position: 'absolute', left: 10, top: 10, borderRadius: radius.full, backgroundColor: 'rgba(0,0,0,0.7)', paddingHorizontal: 6, paddingVertical: 2 }}>
-          <Text variant="micro" color="#fff" style={{ fontSize: 10 }}>
+        <View style={{ position: 'absolute', left: 10, top: 10, borderRadius: radius.full, backgroundColor: colors.accent, paddingHorizontal: 6, paddingVertical: 2 }}>
+          <Text variant="micro" color={colors.onAccent} style={{ fontSize: 10 }}>
             {tag}
           </Text>
         </View>
@@ -484,7 +374,7 @@ function ShopTile({ item, owned, active, onPress, tag, status, children }: { ite
 }
 
 function Field({ icon, label, value, onChange, placeholder }: { icon: ReactNode; label: string; value: string; onChange: (v: string) => void; placeholder: string }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <View>
       <Text variant="small" tone="muted" style={{ fontFamily: fonts.semibold }}>

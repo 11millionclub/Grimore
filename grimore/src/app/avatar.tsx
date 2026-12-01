@@ -10,12 +10,12 @@ import { useMyId, useMyProfile } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { qk } from '@/lib/query-client';
 import { updateProfile } from '@/services/profile';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { AVATAR_OPTIONS, AVATAR_PARTS, avatarSvg, decodeAvatar, DEFAULT_AVATAR, encodeAvatar, randomAvatar, type AvatarConfig, type AvatarPart } from '@/utils/avatar';
 
 /** Build a picture for your profile from faces, hair, colours and accessories. */
 export default function AvatarBuilder() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const profile = useMyProfile();

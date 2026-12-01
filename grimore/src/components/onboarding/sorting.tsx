@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
 import { CaretRightIcon } from '@/components/icons';
+import { HouseName } from '@/components/house-name';
 import { Sigil } from '@/components/sigil';
 import { Press, Text, toast } from '@/components/ui';
 import { useTranslation } from '@/i18n';
@@ -10,7 +11,7 @@ import { track } from '@/lib/analytics';
 import { confirmAction } from '@/lib/confirm';
 import { toAppError } from '@/lib/errors';
 import { submitSorting } from '@/services/houses';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { HOUSE_IDS, HOUSE_NAMES, type HouseId, houseInk, houseTokens, themedHouse } from '@/theme/houses';
 import { breakdown, decide, shuffle, type Answers, type Scores } from '@/utils/sorting';
 import { QUIZ, tieBreakerFor } from '@/utils/sorting-quiz';
@@ -130,9 +131,7 @@ function Intro({ onBegin }: { onBegin: () => void }) {
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: houseTokens[h].primary, alignItems: 'center', justifyContent: 'center' }}>
               <Sigil house={h} size={32} color={houseTokens[h].onPrimary} label={false} />
             </View>
-            <Text variant="caption" align="center">
-              {HOUSE_NAMES[h]}
-            </Text>
+            <HouseName house={h} size={12} min={9} display={false} align="center" />
           </Animated.View>
         ))}
       </View>
@@ -228,15 +227,14 @@ function PairTieBreak({ pair, order, onPick }: { pair: [HouseId, HouseId]; order
  */
 function MultiTie({ tied, scores, onPick }: { tied: HouseId[]; scores: Scores; onPick: (h: HouseId) => void }) {
   const { t } = useTranslation();
-  const { colors, scheme } = useTheme();
-  const dark = scheme === 'dark';
+  const { colors, fonts } = useTheme();
   const rows = breakdown(scores);
   return (
     <Frame title={t('sorting.multi.title')} sub={t('sorting.multi.sub')}>
       <View style={{ gap: spacing.md }}>
         <Percentages rows={rows} />
         {tied.map((h) => {
-          const tk = themedHouse(h, dark);
+          const tk = themedHouse(h, colors);
           return (
             <View key={h} style={{ borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: spacing.base, gap: spacing.sm }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
@@ -244,9 +242,7 @@ function MultiTie({ tied, scores, onPick }: { tied: HouseId[]; scores: Scores; o
                   <Sigil house={h} size={26} color={tk.onPrimary} label={false} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: fonts.display, fontSize: 21 }} color={tk.ink}>
-                    {HOUSE_NAMES[h]}
-                  </Text>
+                  <HouseName house={h} size={21} color={tk.ink} />
                   <Text variant="small" style={{ fontStyle: 'italic' }}>
                     “{t(`houses.${h}.motto`)}”
                   </Text>
@@ -270,17 +266,16 @@ function MultiTie({ tied, scores, onPick }: { tied: HouseId[]; scores: Scores; o
 
 /** All four House percentages, with the symbol and name next to each bar (never colour alone). */
 export function Percentages({ rows, onDark }: { rows: { house: HouseId; pct: number }[]; onDark?: string }) {
-  const { colors, scheme } = useTheme();
-  const dark = scheme === 'dark';
+  const { colors } = useTheme();
   const list = rows.map((r) => `${HOUSE_NAMES[r.house]} ${r.pct}%`).join(', ');
   return (
     <View style={{ gap: 6 }} accessibilityLabel={list}>
       {rows.map((r) => (
         <View key={r.house} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <Sigil house={r.house} size={16} color={onDark ?? houseInk(r.house, dark)} label={false} />
-          <Text variant="caption" style={{ width: 84 }} color={onDark}>
-            {HOUSE_NAMES[r.house]}
-          </Text>
+          <Sigil house={r.house} size={16} color={onDark ?? houseInk(r.house, colors)} label={false} />
+          <View style={{ width: 84 }}>
+            <HouseName house={r.house} size={12} min={9} display={false} color={onDark} />
+          </View>
           <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.surface2, overflow: 'hidden' }}>
             <View style={{ width: `${r.pct}%`, height: '100%', backgroundColor: houseTokens[r.house].primary }} />
           </View>

@@ -41,7 +41,7 @@ import {
 import { Sigil } from '@/components/sigil';
 import { Avatar } from '@/components/ui';
 import { HOUSE_IDS, houseTokens, type HouseId } from '@/theme/houses';
-import { fonts, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 import { LibraryScene, type SceneId } from './scene';
 
@@ -56,6 +56,11 @@ const lin = (angle: number, colors: string[], plank: string, animated?: boolean,
   animated,
   pattern,
 });
+
+/** The frames offered in every theme: Black, White, Gold, then two in the theme's own colours. */
+export const FRAME_CHOICES = ['black', 'white', 'gold', 'theme-a', 'theme-b'] as const;
+export const frameName = (key: string, themeFrames: [string, string]) =>
+  key === 'theme-a' || key === 'ember' ? themeFrames[0] : key === 'theme-b' ? themeFrames[1] : key.charAt(0).toUpperCase() + key.slice(1);
 
 /** Visuals for the shop catalogue keys (corner_items). Prices live in the database. */
 export const THEMES: Record<string, ThemeVisual> = {
@@ -73,10 +78,18 @@ export const THEMES: Record<string, ThemeVisual> = {
   'moonlit-reading-room': { kind: 'scene', scene: 'moonlit-reading-room', plank: '#1d2a3a' },
 };
 
-type Ring = { stops: Stops } | 'accent' | 'ink' | 'none';
+/** A frame ring: fixed colours, or a role resolved from the active theme. */
+type Ring = { stops: Stops } | 'accent' | 'metal' | 'ink' | 'none';
 const ring = (colors: string[]): Ring => ({ stops: colors.map((color, i) => ({ offset: i / (colors.length - 1), color })) });
 export const FRAMES: Record<string, { ring: Ring; badge?: ComponentType<IconProps>; sigil?: HouseId; orbit?: boolean }> = {
   none: { ring: 'none' },
+  // Universal frames, the same in every theme.
+  black: { ring: ring(['#0D0D0D', '#3A3A3A', '#0D0D0D']) },
+  white: { ring: ring(['#FFFFFF', '#D9D9D6', '#FFFFFF']) },
+  // Theme frames: their colours come from the active theme (spec, section 6).
+  'theme-a': { ring: 'accent' },
+  'theme-b': { ring: 'metal' },
+  // Older keys.
   ember: { ring: 'accent' },
   ink: { ring: 'ink' },
   aurora: { ring: ring(['#ff6a3d', '#ffd36a', '#9be7d8', '#c9b6ff', '#ff6a3d']) },
@@ -141,7 +154,7 @@ for (const h of HOUSE_IDS) {
 
 /** `banner_url`: a paid community's banner worn instead of the theme. */
 export type CornerLook = { theme: string; frame: string; shelf: string; name_style: string; pack: string; banner_url?: string | null };
-export const DEFAULT_LOOK: CornerLook = { theme: 'forest', frame: 'ember', shelf: 'theme', name_style: 'plain', pack: 'reader' };
+export const DEFAULT_LOOK: CornerLook = { theme: 'forest', frame: 'theme-a', shelf: 'theme', name_style: 'plain', pack: 'reader' };
 
 const vec = (angle: number) => {
   const r = ((angle - 90) * Math.PI) / 180;
@@ -222,7 +235,8 @@ export function Banner({ look, height = 190, children }: { look: CornerLook; hei
     <View style={{ height, overflow: 'hidden' }}>
       {look.banner_url ? <Image source={{ uri: look.banner_url }} style={{ position: 'absolute', inset: 0 }} contentFit="cover" /> : <ThemeFill theme={look.theme} />}
       <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.12)' }} />
-      {pack.icons.map((Icon, i) => (
+      {/* Some packs have more icons than sticker spots; extra icons are not drawn (they crashed this before). */}
+      {pack.icons.slice(0, spots.length).map((Icon, i) => (
         <View key={i} pointerEvents="none" style={{ position: 'absolute', left: spots[i].left, top: spots[i].top, transform: [{ rotate: spots[i].rot }] }}>
           <Icon size={spots[i].size} weight="fill" color={pack.color} />
         </View>
@@ -235,7 +249,7 @@ export function Banner({ look, height = 190, children }: { look: CornerLook; hei
 function RingFill({ r, size }: { r: Ring; size: number }) {
   const { colors } = useTheme();
   if (r === 'none') return <View style={{ position: 'absolute', inset: 0, borderRadius: size, backgroundColor: colors.bg }} />;
-  if (r === 'accent' || r === 'ink') return <View style={{ position: 'absolute', inset: 0, borderRadius: size, backgroundColor: r === 'accent' ? colors.accent : colors.ink }} />;
+  if (r === 'accent' || r === 'ink' || r === 'metal') return <View style={{ position: 'absolute', inset: 0, borderRadius: size, backgroundColor: r === 'accent' ? colors.accent : r === 'metal' ? colors.gold : colors.ink }} />;
   return (
     <View style={{ position: 'absolute', inset: 0, borderRadius: size, overflow: 'hidden' }}>
       <Svg width="100%" height="100%">
@@ -301,7 +315,7 @@ function OrbitingSigil({ house, radius }: { house: HouseId; radius: number }) {
 
 /** The reader's name, optionally in a gradient (drawn with SVG text). */
 export function StyledName({ name, style: nameStyle, size = 26, serif, centered }: { name: string; style: string; size?: number; serif?: boolean; centered?: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const s = NAME_STYLES[nameStyle]?.stops;
   const width = Math.max(40, Math.round(name.length * size * (serif ? 0.6 : 0.76)));
   const height = Math.round(size * 1.3);

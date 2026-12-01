@@ -6,11 +6,11 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { LightbulbIcon } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
 import type { GameState } from '@/services/games';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { coverLevel } from '@/utils/game-ui';
 
 export function CoverGame({ state, onPick, onHint, busy }: { state: GameState; onPick: (id: string) => void; onHint: () => void; busy: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const wrong = state.view.wrong ?? [];
   const removed = state.view.removed ?? [];
   const won = state.attempt?.status === 'won';

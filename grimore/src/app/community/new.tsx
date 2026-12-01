@@ -15,12 +15,12 @@ import { toAppError } from '@/lib/errors';
 import { ImageField, type PickedImage } from '@/components/image-field';
 import { createCommunity, SCENES, uploadCommunityImage, type SceneId } from '@/services/communities';
 import { money } from '@/utils/money';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 const STEPS = ['Basics', 'Access', 'Rules', 'Review'];
 
 export default function CreateCommunity() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const me = useMyId()!;
   const qc = useQueryClient();

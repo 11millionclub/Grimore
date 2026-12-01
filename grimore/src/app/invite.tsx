@@ -8,11 +8,11 @@ import { Btn, Screen, Text, TextField, shareText, toast } from '@/components/ui'
 import { useMyId } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { INVITE_POINTS, inviteLink, inviteStats, myInviteCode, redeemInvite } from '@/services/invites';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 /** Your invite code and link; both sides get points when a friend joins with it. */
 export default function InviteScreen() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const code = useQuery({ queryKey: ['invite', 'code', me], queryFn: myInviteCode, staleTime: Infinity });

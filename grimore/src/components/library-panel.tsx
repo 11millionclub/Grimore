@@ -6,6 +6,7 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 
 import { CaretRightIcon, CheckIcon, CoinsIcon, LockSimpleIcon } from '@/components/icons';
 import { FREE_SCENES, LibraryRoom, SCENE_IDS, SCENES, type LibraryScene, type ShelfBook } from '@/components/library-room';
+import { sceneFor } from '@/components/library-scenes';
 import { Btn, Chip, Press, Text, toast } from '@/components/ui';
 import { usePaywalls } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
@@ -13,7 +14,7 @@ import { qk } from '@/lib/query-client';
 import { getPurchases, saveCorner } from '@/services/corner';
 import { myItems } from '@/services/houses';
 import { listWholeLibrary, type LibraryEntry } from '@/services/library';
-import { fonts, GILT, radius, spacing, useTheme } from '@/theme';
+import { GILT, radius, spacing, useTheme } from '@/theme';
 import { inFilter, LIBRARY_FILTERS, type LibraryFilter } from '@/utils/library-filter';
 
 export { inFilter, LIBRARY_FILTERS, type LibraryFilter } from '@/utils/library-filter';
@@ -21,6 +22,12 @@ export { inFilter, LIBRARY_FILTERS, type LibraryFilter } from '@/utils/library-f
 const toShelf = (e: LibraryEntry): ShelfBook => ({ id: e.book.id, title: e.book.title, authors: e.book.authors, year: e.book.first_published_year, pages: e.book.page_count_estimate, cover_url: e.book.cover_url, featured: e.status === 'reading' });
 
 export const isScene = (v: string | null | undefined): v is LibraryScene => !!v && v in SCENES;
+
+export { sceneFor };
+export function useScene(saved: string | null | undefined): LibraryScene {
+  const { genre: g } = useTheme();
+  return sceneFor(saved, g);
+}
 
 /**
  * Everything a library view needs: the whole library (paginated, no cap)
@@ -35,7 +42,7 @@ export function useLibrary(userId: string, isMe: boolean, saved?: string | null)
   const paywalls = usePaywalls();
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [preview, setPreview] = useState<LibraryScene | null>(null);
-  const current: LibraryScene = isScene(saved) ? saved : 'classic';
+  const current = useScene(saved);
   const ownsScene = (s: LibraryScene) => !paywalls || FREE_SCENES.includes(s) || (items.data ?? []).some((x) => x.item_key === `library:${s}`) || (bought.data ?? []).includes(`library:${s}`);
 
   const books = useMemo(() => {
@@ -66,6 +73,7 @@ export function useLibrary(userId: string, isMe: boolean, saved?: string | null)
 
 /** Filter chips for the shelves. */
 export function LibraryFilters({ value, onChange, glass }: { value: LibraryFilter; onChange: (f: LibraryFilter) => void; glass?: boolean }) {
+  const { fonts } = useTheme();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}>
       {LIBRARY_FILTERS.map((f) =>
@@ -85,7 +93,7 @@ export function LibraryFilters({ value, onChange, glass }: { value: LibraryFilte
 
 /** Thumbnails of the four rooms; locked ones carry a padlock. */
 export function RoomPicker({ current, ownsScene, onPick, size = 112 }: { current: LibraryScene; ownsScene: (s: LibraryScene) => boolean; onPick: (s: LibraryScene) => void; size?: number }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}>
       {SCENE_IDS.map((s) => {
@@ -93,15 +101,15 @@ export function RoomPicker({ current, ownsScene, onPick, size = 112 }: { current
         const on = s === current;
         return (
           <Press key={s} accessibilityLabel={`${SCENES[s].name}${on ? ', in use' : mine ? '' : ', locked'}`} onPress={() => onPick(s)} style={{ width: size, gap: 4 }}>
-            <View style={{ width: size, height: size * 0.7, borderRadius: radius.tile, overflow: 'hidden', borderWidth: on ? 2 : 1, borderColor: on ? GILT.gold : colors.line }}>
+            <View style={{ width: size, height: size * 0.7, borderRadius: radius.tile, overflow: 'hidden', borderWidth: on ? 2 : 1, borderColor: on ? colors.gold : colors.line }}>
               <Image source={SCENES[s].image} style={{ width: '100%', height: '100%' }} contentFit="cover" />
               {!mine ? (
-                <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
-                  <LockSimpleIcon size={20} weight="fill" color="#fff" />
+                <View style={{ position: 'absolute', inset: 0, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center' }}>
+                  <LockSimpleIcon size={20} weight="fill" color={colors.onAccent} />
                 </View>
               ) : on ? (
-                <View style={{ position: 'absolute', right: 4, top: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: GILT.gold, alignItems: 'center', justifyContent: 'center' }}>
-                  <CheckIcon size={12} weight="bold" color={GILT.black} />
+                <View style={{ position: 'absolute', right: 4, top: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                  <CheckIcon size={12} weight="bold" color={colors.onAccent} />
                 </View>
               ) : null}
             </View>
@@ -120,7 +128,7 @@ export function LockedRoomSheet({ scene, onClose }: { scene: LibraryScene | null
   const { colors } = useTheme();
   return (
     <Modal visible={!!scene} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' }}>
         <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, padding: spacing.lg, gap: spacing.md, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
           {scene ? (
             <>
@@ -167,9 +175,27 @@ export function LibraryPanel({ userId, scene: saved }: { userId: string; scene?:
   );
 }
 
+/**
+ * Your shelf in the Grimoire hub: the bookcase with your books (same geometry
+ * in every room), and the way into the full-screen bookshelf.
+ */
+export function MyShelfPreview({ userId, scene: saved }: { userId: string; scene?: string | null }) {
+  const lib = useLibrary(userId, true, saved);
+  const { colors } = useTheme();
+  return (
+    <View testID="hub-shelf" style={{ gap: spacing.sm, width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: spacing.lg }}>
+      <LibraryRoom scene={lib.current} books={lib.books} empty="Add books and they will stand here." />
+      <Btn variant="secondary" full icon={<CaretRightIcon size={16} color={colors.ink} />} onPress={() => router.navigate('/grimore')} accessibilityLabel="Open your bookshelf">
+        Open your bookshelf
+      </Btn>
+    </View>
+  );
+}
+
 /** On your own profile: the way into your library, which has its own tab. */
 export function EnterGrimoreCard({ scene }: { scene?: string | null }) {
-  const s: LibraryScene = isScene(scene) ? scene : 'classic';
+  const { fonts } = useTheme();
+  const s = useScene(scene);
   return (
     <Press accessibilityLabel="Open your library" onPress={() => router.navigate('/grimore')} style={{ marginHorizontal: spacing.lg, height: 150, borderRadius: 18, overflow: 'hidden', borderWidth: 1.5, borderColor: GILT.gold, maxWidth: 760, alignSelf: 'stretch' }}>
       <Image source={SCENES[s].image} style={{ position: 'absolute', inset: 0 }} contentFit="cover" />

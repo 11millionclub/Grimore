@@ -11,7 +11,7 @@ import { Cartouche, CartoucheText } from '@/components/ornament';
 import { Press, Text } from '@/components/ui';
 import { useCorner, useMyId } from '@/hooks/queries';
 import { useReadingSession } from '@/stores/reading-session';
-import { DarkTheme, fonts, GILT, layout, spacing } from '@/theme';
+import { DarkTheme, GILT, layout, spacing, useTheme } from '@/theme';
 
 /**
  * My Grimore: your library, filling the whole tab. The room's name opens the
@@ -27,6 +27,7 @@ export default function GrimoreTab() {
 }
 
 function Grimore() {
+  const { fonts } = useTheme();
   const me = useMyId()!;
   const insets = useSafeAreaInsets();
   const corner = useCorner(me);
@@ -41,7 +42,7 @@ function Grimore() {
   const insetBottom = layout.tabBarHeight + Math.max(insets.bottom, spacing.md) + 84;
 
   return (
-    <View style={{ flex: 1, backgroundColor: GILT.black }} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+    <View testID="bookshelf" style={{ flex: 1, backgroundColor: GILT.black }} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       {size.width ? (
         <LibraryRoom
           scene={lib.shown}

@@ -12,7 +12,7 @@ import { searchExternal, type ExternalBook } from '@/services/books';
 import { cleanIsbn } from '@/services/books/normalize';
 import { getSuggestions, searchCatalogue } from '@/services/catalogue';
 import { worldGenreBooks } from '@/services/discover';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 import { Frame } from './frame';
 
@@ -22,7 +22,7 @@ export type Pick = { key: string; id?: string; external?: ExternalBook; title: s
 const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim();
 
 export function TopFour({ picks, setPicks, genreIds, genreSlugs, onNext }: { picks: Pick[]; setPicks: (p: Pick[]) => void; genreIds: number[]; genreSlugs: string[]; onNext: () => void }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { t } = useTranslation();
   const [q, setQ] = useState('');
   const [scanning, setScanning] = useState(false);

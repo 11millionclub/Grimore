@@ -149,7 +149,7 @@ const feed = [
   },
 ];
 
-type MockOptions = { newReader?: boolean; /** Real-looking covers and a fuller library, for screenshots. */ covers?: boolean; /** Library room shown on My Grimore. */ library?: string };
+type MockOptions = { newReader?: boolean; /** Real-looking covers and a fuller library, for screenshots. */ covers?: boolean; /** Library room shown on My Grimore. */ library?: string; /** Saved My Grimore look overrides. */ corner?: Record<string, unknown> };
 
 /** Invented sagas and stand-alones to fill the shelves in screenshot runs. */
 const EXTRA = [
@@ -329,7 +329,7 @@ function rows(path: string, q: URLSearchParams, single: boolean, opts: MockOptio
     case 'book_genres':
       return [{ genres: { id: 1, name: 'Literary Fiction', slug: 'literary-fiction' } }];
     case 'corners':
-      return { user_id: ME, theme: 'forest', frame: 'gold', shelf: 'theme', name_style: 'plain', pack: 'reader', widgets: ['status', 'top4', 'reading', 'goal', 'shelf'], status_text: 'Reading Blindness on the train', song: null, pinned_review_id: null, badge_ids: [], library: opts.library ?? 'classic', updated_at: today };
+      return { user_id: ME, theme: 'forest', frame: 'gold', shelf: 'theme', name_style: 'plain', pack: 'reader', widgets: ['status', 'top4', 'reading', 'goal', 'shelf'], status_text: 'Reading Blindness on the train', song: null, pinned_review_id: null, badge_ids: [], library: opts.library ?? 'classic', updated_at: today, ...(opts.corner ?? {}) };
     case 'corner_items':
       return [
         { key: 'theme:forest', kind: 'theme', name: 'Forest', price_cents: null, sort_order: 1 },

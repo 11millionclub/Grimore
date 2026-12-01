@@ -13,7 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { importBook, type ExternalBook } from '@/services/books';
 import { booksByGenreId, GENRE_SUBJECTS, worldGenreBooks } from '@/services/discover';
 import { getShelfBooks, isMyShelf, listAllByStatus, removeEntry, removeFromShelf, type ShelfStatus } from '@/services/library';
-import { fonts, spacing, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 /** id is "genre:<id>", "<userId>:<status|owned>" or a custom shelf id. */
 async function load(id: string) {
@@ -27,7 +27,7 @@ async function load(id: string) {
 
 export default function ShelfScreen() {
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);

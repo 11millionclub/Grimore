@@ -5,7 +5,7 @@ import { CrownSimpleIcon, FlagBannerIcon, MedalIcon, SealCheckIcon } from '@/com
 import { Sigil } from '@/components/sigil';
 import { Press, Text } from '@/components/ui';
 import { t, useTranslation } from '@/i18n';
-import { fonts, radius } from '@/theme';
+import { radius, useTheme } from '@/theme';
 import { HOUSE_NAMES, houseTokens, type HouseId } from '@/theme/houses';
 
 /**
@@ -13,6 +13,7 @@ import { HOUSE_NAMES, houseTokens, type HouseId } from '@/theme/houses';
  * House on its own (no colour needed); `named` adds the House name.
  */
 export function HouseBadge({ house, size = 18, named = false, link = false }: { house: HouseId | null | undefined; size?: number; named?: boolean; link?: boolean }) {
+  const { fonts } = useTheme();
   const { t } = useTranslation();
   if (!house) return null;
   const tk = houseTokens[house];
@@ -34,7 +35,7 @@ export function HouseBadge({ house, size = 18, named = false, link = false }: { 
     >
       <Sigil house={house} size={size * 0.8} color={tk.onPrimary} label={false} />
       {named ? (
-        <Text style={{ fontFamily: fonts.displayMedium, fontSize: Math.max(10, size * 0.6), lineHeight: size }} color={tk.onPrimary}>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.displayMedium, fontSize: Math.max(10, size * 0.6), lineHeight: size, flexShrink: 1 }} color={tk.onPrimary}>
           {HOUSE_NAMES[house]}
         </Text>
       ) : null}

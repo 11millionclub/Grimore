@@ -17,19 +17,33 @@ test.describe('@mock signed-in app', () => {
     await expect(page.getByText('A parable that refuses to look away')).toBeVisible();
   });
 
-  test('tab bar navigates between the main sections', async ({ page }) => {
+  test('five-item bar: Explore, Add, Grimoire (centre, no label), Houses, Play', async ({ page }) => {
     await page.goto('/');
+    const order = ['Explore', 'Add', 'Grimoire', 'Houses', 'Play'];
+    const xs: number[] = [];
+    for (const name of order) {
+      const tab = page.getByRole('tab', { name, exact: true });
+      await expect(tab).toBeVisible();
+      xs.push((await tab.boundingBox())!.x);
+    }
+    expect([...xs].sort((a, b) => a - b)).toEqual(xs);
+    // The centre Grimoire button carries no visible label.
+    expect((await page.getByRole('tab', { name: 'Grimoire', exact: true }).innerText()).trim()).toBe('');
+    await expect(page.getByRole('tab', { name: 'Grimoire', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Home', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Me', exact: true })).toHaveCount(0);
     await page.getByRole('tab', { name: 'Explore', exact: true }).click();
     await expect(page.getByText('Communities for you')).toBeVisible();
     await page.getByRole('tab', { name: 'Play', exact: true }).click();
     await expect(page.getByText('Hidden cover')).toBeVisible();
-    await page.getByRole('tab', { name: 'Me', exact: true }).click();
+    await page.getByRole('tab', { name: 'Grimoire', exact: true }).click();
     await expect(page.getByText('Test Reader').first()).toBeVisible();
+    await expect(page.getByText('One Hundred Years of Solitude').first()).toBeVisible();
   });
 
-  test('the + button opens the log sheet', async ({ page }) => {
+  test('Add opens the add sheet', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Inscribe: add a book' }).click();
+    await page.getByRole('tab', { name: 'Add', exact: true }).click();
     await expect(page.getByText('Photograph your shelf')).toBeVisible();
     await expect(page.getByText('Scan a barcode')).toBeVisible();
   });
@@ -55,13 +69,19 @@ test.describe('@mock signed-in app', () => {
     await expect(page.getByText('Write a review')).toBeVisible();
   });
 
-  test('corner editor marks paid items and keeps payments off', async ({ page }) => {
+  test('Customise toggles off a selected item and offers no banners', async ({ page }) => {
     await page.goto('/corner/edit');
     await expect(page.getByText('My Grimore').first()).toBeVisible();
-    await page.getByText('Holographic').click();
-    await expect(page.getByText(/Holographic · €1\.99/)).toBeVisible();
-    await page.getByText(/Holographic · €1\.99/).click();
-    await expect(page.getByText('Coming soon')).toBeVisible();
+    // The saved Gold frame is shown as selected; tapping it again goes back to the default.
+    const gold = page.getByRole('button', { name: /^Gold/ });
+    await expect(gold).toHaveAttribute('aria-selected', 'true');
+    await gold.click();
+    await expect(gold).not.toHaveAttribute('aria-selected', 'true');
+    // Black, White and Gold in every theme, plus two in the theme's own colours.
+    for (const name of ['Black', 'White', 'Gold']) await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
+    // Banner themes, stickers and the House tab are gone.
+    await expect(page.getByText('Theme', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Name and stickers')).toHaveCount(0);
   });
 
   test('import offers Kindle and Kobo alongside the CSV exports', async ({ page }) => {

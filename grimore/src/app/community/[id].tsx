@@ -11,12 +11,12 @@ import { useMyId } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { getCommunity, leaveCommunity, listThreads, membersProgress, myMembership, nextEvent } from '@/services/communities';
 import { money } from '@/utils/money';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { relativeTime } from '@/utils/dates';
 
 export default function CommunityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const me = useMyId()!;
   const qc = useQueryClient();

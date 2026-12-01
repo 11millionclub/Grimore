@@ -1,112 +1,166 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { CheckIcon, LockSimpleIcon } from '@/components/icons';
+import { CheckIcon } from '@/components/icons';
+import { Toggle } from '@/components/switch';
 import { Press, Screen, Text, toast } from '@/components/ui';
 import { useMyId, usePaywalls } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { qk } from '@/lib/query-client';
-import { getPurchases } from '@/services/corner';
-import { myItems } from '@/services/houses';
 import { updatePreferences } from '@/services/profile';
-import { APP_THEMES, fonts, radius, spacing, useAppTheme, useTheme, type AppTheme } from '@/theme';
+import {
+  GENRES,
+  ThemeScope,
+  loadGenreFonts,
+  makeTheme,
+  radius,
+  spacing,
+  themeValue,
+  useAppTheme,
+  useResolvedScheme,
+  useTheme,
+  genre,
+  schemeFor,
+  themeName,
+  type Genre,
+  type GenreId,
+  type Scheme,
+  type ThemeMode,
+} from '@/theme';
 
-/** A small picture of the theme: page, card, button and text in its colours. */
-function Swatch({ t }: { t: AppTheme }) {
-  const c = t.colors;
+/** A small live screen in the genre: its fonts, page, card, button and tab bar. */
+function Preview({ g, name }: { g: Genre; name: string }) {
+  const { colors, fonts, bar } = useTheme();
   return (
-    <View style={{ height: 104, borderRadius: radius.tile, backgroundColor: c.bg, padding: 10, gap: 6, borderWidth: 1, borderColor: c.line }}>
-      <View style={{ height: 10, width: '60%', borderRadius: 5, backgroundColor: c.ink, opacity: 0.85 }} />
-      <View style={{ flex: 1, borderRadius: 8, backgroundColor: c.surface, padding: 6, gap: 4 }}>
-        <View style={{ height: 6, width: '80%', borderRadius: 3, backgroundColor: c.muted, opacity: 0.6 }} />
-        <View style={{ height: 6, width: '50%', borderRadius: 3, backgroundColor: c.muted, opacity: 0.4 }} />
+    <View style={{ borderRadius: radius.tile, backgroundColor: colors.bg, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' }}>
+      <Text style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 25 }} numberOfLines={1}>
+        {name}
+      </Text>
+      <View style={{ borderRadius: 10, backgroundColor: colors.surface, padding: 10, gap: 2, borderWidth: 1, borderColor: colors.line }}>
+        <Text style={{ fontFamily: fonts.serifBold, fontSize: 16, lineHeight: 20 }} numberOfLines={1}>
+          The book you&apos;re reading
+        </Text>
+        <Text variant="caption" tone="muted" numberOfLines={1}>
+          {g.blurb}
+        </Text>
       </View>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
-        <View style={{ height: 14, flex: 1, borderRadius: 7, backgroundColor: c.accent }} />
-        <View style={{ height: 14, width: 14, borderRadius: 7, backgroundColor: c.gold }} />
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ flex: 1, minWidth: 0, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+          <Text variant="caption" numberOfLines={1} color={colors.onAccent} style={{ fontFamily: fonts.semibold }}>
+            Read
+          </Text>
+        </View>
+        <View style={{ height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: bar.bg, borderWidth: 1, borderColor: bar.edge, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: bar.active }} />
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: bar.idle }} />
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold }} />
+        </View>
       </View>
     </View>
   );
 }
 
-/** Colour themes for the whole app: six free (two simple), five to unlock (all open while paywalls are off). */
+/** The theme catalogue: free and premium families, each with its Light and Dark themes where it has both. */
 export default function AppThemeScreen() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
-  const current = useAppTheme((s) => s.id);
-  const setTheme = useAppTheme((s) => s.set);
   const paywalls = usePaywalls();
-  const items = useQuery({ queryKey: ['myItems', me], queryFn: () => myItems(me) });
-  const bought = useQuery({ queryKey: ['purchases', me], queryFn: () => getPurchases(me) });
-  const owns = (t: AppTheme) => !paywalls || !t.paid || (items.data ?? []).some((x) => x.item_key === `apptheme:${t.id}`) || (bought.data ?? []).includes(`apptheme:${t.id}`);
+  const current = useAppTheme((s) => s.genre);
+  const mode = useAppTheme((s) => s.mode);
+  const setTheme = useAppTheme((s) => s.set);
+  const scheme = useResolvedScheme(mode);
+  // Previews need every theme's fonts; they are fetched only while this screen is open.
+  const [, setFontsTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void Promise.all(GENRES.map((g) => loadGenreFonts(g.id))).then(() => live && setFontsTick((n) => n + 1));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const save = useMutation({
-    mutationFn: (t: AppTheme) => updatePreferences(me, { app_theme: t.id }),
-    onMutate: (t) => {
-      const before = current;
-      setTheme(t.id);
+    mutationFn: (v: { genre: GenreId; mode: ThemeMode }) => updatePreferences(me, { app_theme: themeValue(v.genre, v.mode) }),
+    onMutate: (v) => {
+      const before = { genre: current, mode };
+      setTheme(v.genre, v.mode);
       return { before };
     },
-    onSuccess: (_d, t) => {
+    onSuccess: (_d, v) => {
+      useAppTheme.getState().setAccountValue(themeValue(v.genre, v.mode));
       void qc.invalidateQueries({ queryKey: qk.preferences });
-      toast(`${t.name} theme on`);
     },
-    onError: (e, _t, ctx) => {
-      if (ctx) setTheme(ctx.before);
-      toast(toAppError(e).message);
+    onError: (e, _v, ctx) => {
+      const err = toAppError(e);
+      // Before the themes migration is applied the account cannot store the new
+      // value yet; the choice still applies on this device.
+      if (err.code === '22023' || /unknown_item/i.test(`${err.code} ${err.message}`)) return;
+      if (ctx) setTheme(ctx.before.genre, ctx.before.mode);
+      toast(err.message);
     },
   });
 
-  const pick = (t: AppTheme) => {
-    if (owns(t)) {
-      if (t.id !== current) save.mutate(t);
-      return;
-    }
-    toast(`Unlock ${t.name} with points`);
-    router.push('/points');
+  const pick = (g: GenreId, m: ThemeMode) => {
+    if (g === current && m === mode) return;
+    save.mutate({ genre: g, mode: m });
+  };
+  const followDevice = mode === 'system';
+
+  const card = (g: Genre, s: Scheme) => {
+    const on = g.id === current && (g.variants.length === 1 || followDevice || schemeFor(g, scheme) === s);
+    const name = themeName(g, s);
+    return (
+      <Press
+        key={`${g.id}-${s}`}
+        testID={`theme-${g.id}-${s}`}
+        accessibilityLabel={`${name}${on ? ', in use' : ''}`}
+        accessibilityState={{ selected: on }}
+        onPress={() => pick(g.id, followDevice && g.variants.length > 1 ? 'system' : s)}
+        style={{ flexGrow: 1, flexBasis: 150, maxWidth: 360, gap: 6 }}
+      >
+        <View style={{ borderRadius: radius.tile + 2, borderWidth: 2, borderColor: on ? colors.accent : 'transparent', padding: 2 }}>
+          <ThemeScope theme={makeTheme(g, s, s)}>
+            <Preview g={g} name={name} />
+          </ThemeScope>
+          {on ? (
+            <View style={{ position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <CheckIcon size={14} weight="bold" color={colors.onAccent} />
+            </View>
+          ) : null}
+        </View>
+        <Text numberOfLines={1} style={{ fontFamily: on ? fonts.semibold : fonts.medium, fontSize: 14 }}>
+          {name}
+        </Text>
+      </Press>
+    );
   };
 
-  const section = (title: string, list: AppTheme[]) => (
-    <View style={{ gap: spacing.sm, marginBottom: spacing.xl }}>
-      <Text variant="h2" style={{ paddingHorizontal: spacing.lg }}>
-        {title}
+  const section = (title: string, list: Genre[], note: string) => (
+    <View style={{ gap: spacing.sm, marginBottom: spacing.xl, paddingHorizontal: spacing.lg }}>
+      <Text variant="h2">{title}</Text>
+      <Text variant="caption" tone="muted">
+        {note}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, paddingHorizontal: spacing.lg }}>
-        {list.map((t) => {
-          const on = t.id === current;
-          const open = owns(t);
-          return (
-            <Press key={t.id} accessibilityLabel={`${t.name}${on ? ', in use' : open ? '' : ', locked'}`} accessibilityState={{ selected: on }} onPress={() => pick(t)} style={{ width: '47%', gap: 6 }}>
-              <View style={{ borderRadius: radius.tile + 2, borderWidth: 2, borderColor: on ? colors.gold : 'transparent', padding: 2 }}>
-                <Swatch t={t} />
-                {!open ? (
-                  <View style={{ position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
-                    <LockSimpleIcon size={14} weight="fill" color="#fff" />
-                  </View>
-                ) : on ? (
-                  <View style={{ position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
-                    <CheckIcon size={14} weight="bold" color="#fff" />
-                  </View>
-                ) : null}
-              </View>
-              <Text style={{ fontFamily: on ? fonts.semibold : fonts.medium, fontSize: 14 }}>{t.name}</Text>
-              <Text variant="caption" tone="muted">
-                {t.scheme === 'dark' ? 'Dark' : 'Light'}
-                {t.paid ? (paywalls ? (open ? ' · Unlocked' : ' · 600 points') : ' · Free while testing') : ' · Free'}
-              </Text>
-            </Press>
-          );
-        })}
-      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>{list.flatMap((g) => g.variants.map((s) => card(g, s)))}</View>
     </View>
   );
 
   return (
     <Screen title="App theme" back>
-      {section('Free', APP_THEMES.filter((t) => !t.paid))}
-      {section('Premium', APP_THEMES.filter((t) => t.paid))}
+      <View style={{ paddingHorizontal: spacing.lg, gap: spacing.sm, marginBottom: spacing.lg }}>
+        <Text variant="callout" tone="muted">
+          A theme changes the look of the whole app. Your library room is a separate choice in My Grimore.
+        </Text>
+        <Toggle
+          label="Follow my device's light and dark mode"
+          value={followDevice}
+          onChange={(v) => pick(current, v ? 'system' : schemeFor(genre(current), scheme))}
+        />
+      </View>
+      {section('Free', GENRES.filter((g) => g.tier === 'free'), 'Included for everyone.')}
+      {section('Premium', GENRES.filter((g) => g.tier === 'premium'), paywalls ? 'Unlock with points or in the shop.' : 'Free while Grimore is in testing.')}
     </Screen>
   );
 }

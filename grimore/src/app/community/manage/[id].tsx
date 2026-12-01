@@ -10,7 +10,7 @@ import { Btn, IconBtn, Press, Screen, shareText, Skeleton, Text, TextField, toas
 import { useMyId } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { createInvite, getCommunity, inviteLink, listInvites, revokeInvite, type Community, updateCommunity, uploadCommunityImage } from '@/services/communities';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { money } from '@/utils/money';
 
 /** The host's settings: details, membership price, logo and banner (any time), and the member list. */
@@ -26,7 +26,7 @@ export default function ManageCommunity() {
 
 function ManageForm({ d }: { d: Community }) {
   const id = d.id;
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const qc = useQueryClient();
   const [name, setName] = useState(d.name);
   const [tagline, setTagline] = useState(d.tagline ?? '');

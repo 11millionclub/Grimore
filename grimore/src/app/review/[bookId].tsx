@@ -13,12 +13,12 @@ import { refreshLibrary } from '@/lib/query-client';
 import { getBook } from '@/services/catalogue';
 import { getEntry, saveEntry, statusPatch } from '@/services/library';
 import { deleteItem, getMyReview, upsertReview } from '@/services/social';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { SPICE_LABELS, SPICE_STEPS, STAR_STEPS } from '@/utils/ratings';
 
 export default function WriteReview() {
   const { bookId } = useLocalSearchParams<{ bookId: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const book = useQuery({ queryKey: ['book', bookId], queryFn: () => getBook(bookId) });

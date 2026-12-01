@@ -4,7 +4,7 @@ import { Modal, Pressable, View } from 'react-native';
 import { HourglassIcon, PencilSimpleLineIcon } from '@/components/icons';
 import { Btn, Press, Text, TextField } from '@/components/ui';
 import type { EntryPatch, LibraryEntry } from '@/services/library';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 const DAY = 86_400_000;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
@@ -27,7 +27,7 @@ export function formatMinutes(m: number) {
  * you spent with it (reading sessions add to it; you can also type it in).
  */
 export function ReadingTimeCard({ entry, onSave }: { entry: LibraryEntry; onSave: (patch: EntryPatch) => void }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const [open, setOpen] = useState(false);
   const days = daysToRead(entry);
   const [form, setForm] = useState({ days: '', hours: '', minutes: '' });

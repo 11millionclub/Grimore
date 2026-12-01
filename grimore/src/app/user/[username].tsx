@@ -8,7 +8,7 @@ import { CornerBlocks } from '@/components/corner-view';
 import { PostCard } from '@/components/feed';
 import { ChatCircleDotsIcon, DotsThreeIcon } from '@/components/icons';
 import { ProfileHero } from '@/components/profile-hero';
-import { isScene } from '@/components/library-panel';
+import { useScene } from '@/components/library-panel';
 import { GildedTabs } from '@/components/ornament';
 import { Btn, EmptyState, IconBtn, Screen, Skeleton, Text, toast } from '@/components/ui';
 import { useCorner, useCounts, useMyId, useProfileByUsername } from '@/hooks/queries';
@@ -16,7 +16,7 @@ import { toAppError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { openConversation } from '@/services/messages';
 import { blockUser, follow, getFeed, getFollowState, report, unfollow } from '@/services/social';
-import { DarkTheme, fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 async function compatibility(me: string, them: string) {
   const [a, b] = await Promise.all([
@@ -30,18 +30,10 @@ async function compatibility(me: string, them: string) {
   return { shared: shared.length, score: union ? Math.round(Math.min(99, 35 + (shared.length / Math.max(1, Math.min(mine.size, theirs.length))) * 64)) : 0 };
 }
 
-/** Another reader's library, lit like the room at night. */
+/** Another reader's library, in the viewer's app theme. */
 export default function UserProfile() {
-  return (
-    <DarkTheme>
-      <UserProfileInner />
-    </DarkTheme>
-  );
-}
-
-function UserProfileInner() {
   const { username } = useLocalSearchParams<{ username: string }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const profile = useProfileByUsername(username);
@@ -88,9 +80,10 @@ function UserProfileInner() {
       { text: 'Cancel', style: 'cancel' },
     ]);
 
+  const scene = useScene(corner.data?.library);
   if (profile.isLoading) return <Screen title="" back large={false}><Skeleton height={320} rounded={0} /></Screen>;
   if (!p) return <Screen title="Reader" back><EmptyState title="Reader not found" /></Screen>;
-  if (p.id === me) return <Redirect href="/me" />;
+  if (p.id === me) return <Redirect href="/" />;
   const c = corner.data;
   const look = c ? { theme: c.theme, frame: c.frame, shelf: c.shelf, name_style: c.name_style, pack: c.pack, banner_url: c.community_banner?.banner_url ?? null } : DEFAULT_LOOK;
   const canSee = !p.is_private || state.data === 'following';
@@ -100,7 +93,7 @@ function UserProfileInner() {
     <ProfileHero
       profile={p}
       look={look}
-      scene={isScene(c?.library) ? c.library : 'classic'}
+      scene={scene}
       counts={counts.data}
       actions={
         <>

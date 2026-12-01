@@ -11,12 +11,12 @@ import { useDebounced } from '@/hooks/use-debounced';
 import { toAppError } from '@/lib/errors';
 import { searchExternal, type ExternalBook } from '@/services/books';
 import { searchCatalogue } from '@/services/catalogue';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 type Result = { key: string; id?: string; external?: ExternalBook; title: string; authors: string; year: number | null; cover: string | null };
 
 export default function SearchSheet() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const [q, setQ] = useState('');
   const term = useDebounced(q.trim(), 350);
   const add = useAddToLibrary();

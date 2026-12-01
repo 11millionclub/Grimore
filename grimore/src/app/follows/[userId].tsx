@@ -9,11 +9,11 @@ import { useMyId, useProfile, useReaderHouses } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { getMyFollowingIds, listFollows } from '@/services/profile';
 import { follow, unfollow } from '@/services/social';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 export default function Follows() {
   const params = useLocalSearchParams<{ userId: string; tab?: 'followers' | 'following' }>();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const owner = useProfile(params.userId);

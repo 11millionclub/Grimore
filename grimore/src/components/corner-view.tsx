@@ -4,9 +4,9 @@ import { useState, type ComponentType, type ReactNode } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 
 import { CommunityCover, PriorityMark, openBook, openCommunity } from '@/components/books';
-import { ThemeFill, type CornerLook } from '@/components/corner';
+import { type CornerLook } from '@/components/corner';
 import { Ring } from '@/components/feed';
-import { EnterGrimoreCard, LibraryPanel } from '@/components/library-panel';
+import { LibraryPanel } from '@/components/library-panel';
 import {
   BooksIcon,
   ChatTeardropTextIcon,
@@ -29,7 +29,7 @@ import { supabase } from '@/lib/supabase';
 import { myCommunities } from '@/services/communities';
 import { listGuestbook, signGuestbook, type Widget } from '@/services/corner';
 import { listQuotes, progressOf } from '@/services/library';
-import { fonts, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { fmt, relativeTime } from '@/utils/dates';
 
 const BADGE_ICON: Record<string, ComponentType<IconProps>> = {
@@ -47,7 +47,7 @@ export const badgeIcon = (name: string) => BADGE_ICON[name] ?? MedalIcon;
 type Props = { userId: string; look: CornerLook; widgets: string[]; status?: string | null; song?: string | null; preview?: boolean; library?: string | null };
 
 export function CornerBlocks({ userId, look, widgets, status, song, preview, library }: Props) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId();
   const isMe = me === userId;
   const favs = useFavoriteBooks(userId);
@@ -184,15 +184,13 @@ export function CornerBlocks({ userId, look, widgets, status, song, preview, lib
     ) : null,
     quote: quotes.data?.[0] ? (
       <View style={{ paddingHorizontal: spacing.lg }}>
-        <View style={{ overflow: 'hidden', borderRadius: radius.card, padding: spacing.lg }}>
-          <ThemeFill theme={look.theme} />
-          <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.3)' }} />
-          <QuotesIcon size={26} weight="fill" color="rgba(255,255,255,0.7)" />
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 20, lineHeight: 26, marginTop: spacing.sm }} color="#fff">
+        <View style={{ overflow: 'hidden', borderRadius: radius.card, padding: spacing.lg, backgroundColor: colors.accent }}>
+          <QuotesIcon size={26} weight="fill" color={colors.onAccent} style={{ opacity: 0.7 }} />
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 20, lineHeight: 26, marginTop: spacing.sm }} color={colors.onAccent}>
             {quotes.data[0].body}
           </Text>
           {quotes.data[0].book ? (
-            <Text variant="small" color="rgba(255,255,255,0.75)" style={{ marginTop: spacing.md }}>
+            <Text variant="small" color={colors.onAccent} style={{ marginTop: spacing.md }}>
               {quotes.data[0].book.title}
             </Text>
           ) : null}
@@ -351,7 +349,8 @@ export function CornerBlocks({ userId, look, widgets, status, song, preview, lib
 
   return (
     <View style={{ gap: spacing.xxl, paddingTop: spacing.sm }}>
-      {preview ? null : isMe ? <EnterGrimoreCard scene={library} /> : <LibraryPanel userId={userId} scene={library} />}
+      {/* Your own shelf is in the Grimoire hub, above these blocks. */}
+      {preview || isMe ? null : <LibraryPanel userId={userId} scene={library} />}
       {widgets.map((w) => {
         const node = blocks[w as Widget];
         return node ? <View key={w}>{node}</View> : null;
@@ -361,7 +360,7 @@ export function CornerBlocks({ userId, look, widgets, status, song, preview, lib
 }
 
 function Guestbook({ ownerId, entries, preview }: { ownerId: string; entries: Awaited<ReturnType<typeof listGuestbook>>; preview?: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const [note, setNote] = useState('');
