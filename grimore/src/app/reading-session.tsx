@@ -137,7 +137,7 @@ export default function ReadingSession() {
               </Text>
             </Press>
             {(reading.data ?? []).map((e) => (
-              <Press key={e.id} accessibilityLabel={e.book.title} accessibilityState={{ selected: s.bookId === e.book.id }} onPress={() => s.setBook(e.book.id)} style={{ opacity: s.bookId && s.bookId !== e.book.id ? 0.55 : 1, borderRadius: radius.tile, borderWidth: s.bookId === e.book.id ? 2 : 0, borderColor: colors.accent }}>
+              <Press key={e.id} accessibilityLabel={e.book.title} accessibilityState={{ selected: s.bookId === e.book.id }} onPress={() => s.setBook(e.book.id)} style={{ opacity: s.bookId && s.bookId !== e.book.id ? 0.75 : 1, borderRadius: radius.tile, borderWidth: s.bookId === e.book.id ? 2 : 0, borderColor: colors.accent }}>
                 <Cover uri={e.book.cover_url} title={e.book.title} width={72} />
               </Press>
             ))}

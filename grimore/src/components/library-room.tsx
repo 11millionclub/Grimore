@@ -115,7 +115,7 @@ function SpineView({ s, scale, legible, left, top, row, onHold }: { s: Spine; sc
       <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.06, height: Math.max(1, scale * 0.9), backgroundColor: GILT.gold }} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.06 + scale * 2, height: Math.max(0.5, scale * 0.45), backgroundColor: GILT.gold, opacity: 0.7 }} />
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: h * 0.06, height: Math.max(1, scale * 0.9), backgroundColor: GILT.gold }} />
-      {legible ? (
+      {legible && spineSize >= 7 ? (
         <View style={{ position: 'absolute', width: h * 0.78, height: w * 0.9, left: (w - h * 0.78) / 2, top: (h - w * 0.9) / 2, transform: [{ rotate: '-90deg' }], alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ backgroundColor: cover ? 'rgba(16,13,11,0.62)' : 'transparent', paddingHorizontal: 3, borderRadius: 2, maxWidth: '100%' }}>
             <Text numberOfLines={w >= 30 ? 2 : 1} style={{ fontFamily: fonts.serifBold, fontSize: spineSize, lineHeight: Math.round(spineSize * 1.12), color: cover ? GILT.champagne : s.bind.ink, letterSpacing: 0.2, textAlign: 'center' }}>
@@ -224,7 +224,7 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
     left = close ? scene.x0 - (width / scale - bay) / 2 : 0;
     viewH = ((close ? shelfBottom : scene.h) - top) * scale;
   }
-  const legible = 12 * scale >= 15;
+  const legible = 12 * scale >= 16;
 
   const room = (
     <View style={{ width, height: viewH, overflow: 'hidden' }}>

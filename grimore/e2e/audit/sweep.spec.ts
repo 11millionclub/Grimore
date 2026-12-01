@@ -150,8 +150,13 @@ function inspect() {
     const box = he.getBoundingClientRect();
     const parent = he.parentElement?.getBoundingClientRect();
     if (parent && box.right > parent.right + 2 && !clippedSideways(he) && parent.width > 0 && box.width > parent.width + 2) out.push({ kind: 'text-overflows-container', detail: `${label(he)} (${Math.round(box.width)} > ${Math.round(parent.width)})` });
-    // Words broken across lines.
-    for (const node of Array.from(he.childNodes)) {
+    // Words broken across lines (rotated text, like book spines, cannot be judged this way).
+    let rotated = false;
+    for (let p: Element | null = he; p && !rotated; p = p.parentElement) {
+      const m = getComputedStyle(p).transform.match(/matrix\(([^)]+)\)/);
+      rotated = !!m && Math.abs(Number(m[1].split(',')[1])) > 0.01;
+    }
+    for (const node of rotated ? [] : Array.from(he.childNodes)) {
       if (node.nodeType !== 3) continue;
       const text = node.textContent ?? '';
       const re = /\S{2,}/g;
@@ -203,12 +208,14 @@ test.describe('@audit layout sweep', () => {
       page.on('console', (m) => {
         if (m.type() === 'error' && !/WebSocket|favicon|Failed to load resource|covers\.openlibrary/.test(m.text())) errors.push(m.text());
       });
-      for (const route of routes()) {
+      // AUDIT_SHEETS_ONLY=1: just the contact-sheet screens (quick visual review).
+      for (const route of process.env.AUDIT_SHEETS_ONLY ? SHEET : routes()) {
         for (const width of WIDTHS) {
           errors = [];
           await page.setViewportSize({ width, height: 844 });
           await page.goto(route);
-          await page.waitForTimeout(1600);
+          // Long pages stagger their cards in; wait for the entrance animations to finish.
+          await page.waitForTimeout(2400);
           const found = await page.evaluate(inspect).catch((e) => [{ kind: 'inspect-failed', detail: String(e) }]);
           const seen = new Set<string>();
           for (const f of found) {

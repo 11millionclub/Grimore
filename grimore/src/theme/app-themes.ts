@@ -31,6 +31,10 @@ export function fromSpec(t: Spec): Palette {
   const accent = text(t.accent);
   const onAccent = ['#FFFFFF', '#101010', t.bg, t.ink].sort((x, y) => contrast(y, accent) - contrast(x, accent))[0];
   const muted = text(t.secondary);
+  // Selected chips and highlights put accent (and ink) text on accentSoft:
+  // move it toward the page colour until both read at 4.5:1.
+  let accentSoft = t.accentSoft;
+  for (let k = 0; k <= 1 && (contrast(accent, accentSoft) < 4.5 || contrast(t.ink, accentSoft) < 4.5); k += 0.05) accentSoft = mix(t.accentSoft, t.bg, k);
   const good = text(dark ? '#8FC79F' : '#2F6B45');
   const danger = text(dark ? '#F2958C' : '#B3261E');
   return {
@@ -44,7 +48,7 @@ export function fromSpec(t: Spec): Palette {
     muted,
     faint: text(mix(t.secondary, t.bg, 0.15)),
     accent,
-    accentSoft: t.accentSoft,
+    accentSoft,
     onAccent,
     gold: ensureContrast(t.metallic, surfaces, 3),
     goldSoft: rgba(t.metallic, 0.2),

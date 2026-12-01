@@ -32,6 +32,7 @@ function pairs(): Pair[] {
       out.push({ name: `${id} ink on surface3`, fg: c.ink, bg: c.surface3, min: 4.5 });
       out.push({ name: `${id} onAccent on accent`, fg: c.onAccent, bg: c.accent, min: 4.5 });
       out.push({ name: `${id} ink on accentSoft`, fg: c.ink, bg: c.accentSoft, base: c.bg, min: 4.5 });
+      out.push({ name: `${id} accent on accentSoft`, fg: c.accent, bg: c.accentSoft, base: c.bg, min: 4.5 });
       const bar = barColors(g, scheme);
       out.push({ name: `${id} tab active`, fg: bar.active, bg: bar.bg, base: c.bg, min: 4.5 });
       out.push({ name: `${id} tab idle`, fg: bar.idle, bg: bar.bg, base: c.bg, min: 4.5 });

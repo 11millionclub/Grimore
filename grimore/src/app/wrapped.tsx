@@ -70,14 +70,14 @@ function Big({ children, max, color, fonts, testID }: { children: string; max: n
 
 function Lead({ children, color }: { children: ReactNode; color: string }) {
   return (
-    <Text style={{ fontSize: 19, lineHeight: 25, opacity: 0.8 }} color={color}>
+    <Text style={{ fontSize: 19, lineHeight: 25 }} color={color}>
       {children}
     </Text>
   );
 }
 function Note({ children, color, style }: { children: ReactNode; color: string; style?: object }) {
   return (
-    <Text style={[{ fontSize: 17, lineHeight: 23, marginTop: spacing.lg, opacity: 0.85 }, style]} color={color}>
+    <Text style={[{ fontSize: 17, lineHeight: 23, marginTop: spacing.lg }, style]} color={color}>
       {children}
     </Text>
   );
@@ -100,7 +100,7 @@ function slides(d: WrappedData, house: { id: HouseId; points: number } | null, F
     body: (
       <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: spacing.xxl }}>
         <R>
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 17, opacity: 0.75 }} color={open.fg}>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 17 }} color={open.fg}>
             {month ? 'Your Readers Codex for' : 'Readers Codex'}
           </Text>
         </R>

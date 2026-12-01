@@ -46,9 +46,9 @@ function Preview({ g, name }: { g: Genre; name: string }) {
         </Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <View style={{ flex: 1, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <Text variant="small" color={colors.onAccent} style={{ fontFamily: fonts.semibold }}>
-            Update page
+        <View style={{ flex: 1, minWidth: 0, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+          <Text variant="caption" numberOfLines={1} color={colors.onAccent} style={{ fontFamily: fonts.semibold }}>
+            Read
           </Text>
         </View>
         <View style={{ height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: bar.bg, borderWidth: 1, borderColor: bar.edge, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
