@@ -20,8 +20,9 @@ import path from 'node:path';
 import { useMockBackend } from '../fixtures';
 
 const OUT = path.join(__dirname, '..', '..', 'e2e-audit');
-const GENRES = ['fantasy', 'romance', 'scifi', 'horror', 'literary', 'mystery', 'historical', 'contemporary'];
-const THEMES = (process.env.AUDIT_THEMES?.split(',') ?? GENRES.flatMap((g) => [`${g}:light`, `${g}:dark`])).map((t) => t.split(':') as [string, string]);
+// The fifteen themes of the catalogue (single-variant families appear once).
+const CATALOGUE = ['minimalist:light', 'minimalist:dark', 'fantasy:light', 'fantasy:dark', 'cottagecore:light', 'cottagecore:dark', 'scifi:light', 'scifi:dark', 'academia:light', 'academia:dark', 'gothic:light', 'gothic:dark', 'steampunk:dark', 'coastal:light', 'dystopian:dark'];
+const THEMES = (process.env.AUDIT_THEMES?.split(',') ?? CATALOGUE).map((t) => t.split(':') as [string, string]);
 const WIDTHS = (process.env.AUDIT_WIDTHS ?? '320,360,390,430,768').split(',').map(Number);
 /** Screens shown on the contact sheets. */
 const SHEET = ['/', '/explore', '/grimore', '/houses', '/play', '/me', '/settings', '/app-theme', '/book/b1', '/house-cup', '/house', '/game/g1', '/wrapped', '/corner/edit', '/notifications', '/discover'];
@@ -59,7 +60,7 @@ async function setTheme(page: Page, genre: string, mode: string) {
   await page.addInitScript(
     ([g, m]) => {
       try {
-        localStorage.setItem('grimore-app-theme', JSON.stringify({ state: { genre: g, mode: m }, version: 2 }));
+        localStorage.setItem('grimore-app-theme', JSON.stringify({ state: { genre: g, mode: m }, version: 3 }));
       } catch {
         /* ignore */
       }
