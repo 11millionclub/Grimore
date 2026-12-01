@@ -63,7 +63,7 @@ export function fromSpec(t: Spec): Palette {
 }
 
 /** Theme families of the specification's catalogue (section 2). */
-export type GenreId = 'minimalist' | 'fantasy' | 'cottagecore' | 'scifi' | 'academia' | 'gothic' | 'steampunk' | 'coastal' | 'dystopian';
+export type GenreId = 'minimalist' | 'fantasy' | 'cottagecore' | 'scifi' | 'gothic' | 'steampunk' | 'coastal' | 'dystopian';
 export type Scheme = 'light' | 'dark';
 export type ThemeMode = Scheme | 'system';
 
@@ -129,13 +129,6 @@ export const GENRES: Genre[] = [
     ),
   },
   {
-    id: 'academia', name: 'Academia', names: { light: 'Light Academia', dark: 'Dark Academia' }, blurb: 'Parchment, ink and antique brass', tier: 'premium', variants: ['light', 'dark'], fonts: GENRE_FONTS.academia.fonts, library: 'fantasy', frames: ['Brown leather', 'Antique brass'],
-    palettes: both(
-      { bg: '#F1E8D6', surface: '#FBF6EA', muted: '#E5D8C2', ink: '#34291F', secondary: '#766B5B', accent: '#7C5737', accentSoft: '#D7C29A', border: '#D7C7AE', metallic: '#9A7440' },
-      { bg: '#211D19', surface: '#2D2721', muted: '#393128', ink: '#F0E6D4', secondary: '#B7A990', accent: '#A7834F', accentSoft: '#55432D', border: '#514536', metallic: '#A7834F' },
-    ),
-  },
-  {
     id: 'gothic', name: 'Romantic Gothic', names: { light: 'Romantic Gothic Light', dark: 'Romantic Gothic Dark' }, blurb: 'Stone pillars, roses and candlelight', tier: 'premium', variants: ['light', 'dark'], fonts: GENRE_FONTS.gothic.fonts, library: 'gothic', frames: ['Dark rose', 'Deep burgundy'],
     palettes: both(
       { bg: '#F0E6E0', surface: '#FAF5F1', muted: '#E4D6D0', ink: '#38252A', secondary: '#806D70', accent: '#98515E', accentSoft: '#D8B5B8', border: '#D6C3BC', metallic: '#B49A75' },
@@ -156,7 +149,7 @@ export const GENRES: Genre[] = [
   },
 ];
 
-export const genre = (id: string | null | undefined): Genre => GENRES.find((g) => g.id === id) ?? GENRES.find((g) => g.id === 'academia')!;
+export const genre = (id: string | null | undefined): Genre => GENRES.find((g) => g.id === id) ?? GENRES.find((g) => g.id === 'fantasy')!;
 /** The scheme a family actually shows: single-variant themes ignore light/dark. */
 export const schemeFor = (g: Genre, s: Scheme): Scheme => (g.variants.includes(s) ? s : g.variants[0]);
 export const themeName = (g: Genre, s: Scheme) => g.names[schemeFor(g, s)] ?? g.name;
@@ -167,32 +160,33 @@ export function barColors(g: Genre, scheme: Scheme): BarColors {
 
 /** Earlier theme ids, mapped to the closest theme so nobody loses their choice. */
 export const LEGACY_THEMES: Record<string, { genre: GenreId; mode: Scheme }> = {
-  ivory: { genre: 'academia', mode: 'light' },
-  midnight: { genre: 'academia', mode: 'dark' },
+  ivory: { genre: 'fantasy', mode: 'light' },
+  midnight: { genre: 'fantasy', mode: 'dark' },
   paper: { genre: 'minimalist', mode: 'light' },
   slate: { genre: 'minimalist', mode: 'dark' },
-  parchment: { genre: 'academia', mode: 'light' },
+  parchment: { genre: 'cottagecore', mode: 'light' },
   forest: { genre: 'cottagecore', mode: 'light' },
   rose: { genre: 'gothic', mode: 'light' },
   velvet: { genre: 'gothic', mode: 'dark' },
-  academia: { genre: 'academia', mode: 'dark' },
+  // Light and Dark Academia were removed (V2 spec): their readers move to Fantasy.
+  academia: { genre: 'fantasy', mode: 'dark' },
   celestial: { genre: 'scifi', mode: 'dark' },
   emerald: { genre: 'cottagecore', mode: 'dark' },
-  // Genre themes from the previous pass (never released).
+  // Genre themes from an earlier pass (never released).
   romance: { genre: 'gothic', mode: 'light' },
   horror: { genre: 'dystopian', mode: 'dark' },
   literary: { genre: 'minimalist', mode: 'light' },
   mystery: { genre: 'minimalist', mode: 'dark' },
-  historical: { genre: 'academia', mode: 'light' },
+  historical: { genre: 'fantasy', mode: 'light' },
   contemporary: { genre: 'minimalist', mode: 'light' },
 };
 
 /**
  * Reads a saved theme value: "family:mode", a bare family, or an earlier id.
- * Unknown values fall back to Light Academia (the original Grimore look).
+ * Unknown values fall back to Fantasy Light.
  */
 export function parseThemeValue(v: string | null | undefined): { genre: GenreId; mode: ThemeMode } {
-  const fallback = { genre: 'academia' as GenreId, mode: 'light' as ThemeMode };
+  const fallback = { genre: 'fantasy' as GenreId, mode: 'light' as ThemeMode };
   if (!v) return fallback;
   const [g, m] = v.split(':');
   const mode: ThemeMode = m === 'dark' || m === 'light' || m === 'system' ? m : 'light';
@@ -212,9 +206,9 @@ type ThemeState = {
   setAccountValue: (v: string) => void;
 };
 export const useAppTheme = create<ThemeState>()(
-  persist((set) => ({ genre: 'academia', mode: 'light', set: (genre, mode) => set({ genre, mode }), setAccountValue: (accountValue) => set({ accountValue }) }), {
+  persist((set) => ({ genre: 'fantasy', mode: 'light', set: (genre, mode) => set({ genre, mode }), setAccountValue: (accountValue) => set({ accountValue }) }), {
     name: 'grimore-app-theme',
-    version: 3,
+    version: 4,
     storage: createJSONStorage(() => AsyncStorage),
     // Version 1 stored { id: 'ivory' | 'midnight' | ... }.
     migrate: (old, version) => {
@@ -222,7 +216,7 @@ export const useAppTheme = create<ThemeState>()(
         const p = parseThemeValue((old as { id?: string } | null)?.id);
         return { genre: p.genre, mode: p.mode } as ThemeState;
       }
-      if (version < 3) {
+      if (version < 4) {
         const o = old as ThemeState;
         const p = parseThemeValue(`${o.genre}:${o.mode}`);
         return { ...o, genre: p.genre, mode: p.mode } as ThemeState;

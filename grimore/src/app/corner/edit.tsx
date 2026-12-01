@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition, SlideInDown } from 'react-native-reanimated';
@@ -8,6 +8,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEFAULT_LOOK, FRAME_CHOICES, FRAMES, FramedAvatar, frameName, NAME_STYLES, Plank, SHELVES, StyledName, type CornerLook } from '@/components/corner';
 import { CaretRightIcon, CheckIcon, CrownSimpleIcon, MusicNotesIcon, PencilSimpleIcon } from '@/components/icons';
 import { Btn, Press, Text, toast } from '@/components/ui';
+import { LibraryRoom } from '@/components/library-room';
+import { LockedRoomSheet, RoomPicker, useLibrary } from '@/components/library-panel';
+import { ThemeBanner } from '@/components/theme-decor';
+import { ThemePicker } from '@/components/theme-picker';
 import { useCorner, useMyHouse, useMyId, useMyProfile, usePaywalls, useShop } from '@/hooks/queries';
 import { useTranslation } from '@/i18n';
 import { myItems as getMyItems } from '@/services/houses';
@@ -15,9 +19,9 @@ import { toAppError } from '@/lib/errors';
 import { qk } from '@/lib/query-client';
 import { ALL_WIDGETS, saveCorner, WIDGETS, type CornerItem, type Widget } from '@/services/corner';
 import { money } from '@/utils/money';
-import { genre, radius, spacing, useTheme } from '@/theme';
+import { genre, layout, radius, spacing, useTheme } from '@/theme';
 
-type Tab = 'blocks' | 'frames' | 'shelf' | 'name';
+type Tab = 'theme' | 'library' | 'blocks' | 'frames' | 'shelf' | 'name';
 type Draft = CornerLook & { widgets: string[]; status_text: string; song: string; community_banner_id: string | null };
 // Banner themes, sticker packs, community banners and the House tab are no longer offered:
 // several did not render and one crashed the editor. Saved values stay in the database
@@ -34,7 +38,9 @@ export default function EditCorner() {
   const profile = useMyProfile();
   const saved = useCorner(me);
   const shop = useShop();
-  const [tab, setTab] = useState<Tab>('frames');
+  const params = useLocalSearchParams<{ tab?: Tab }>();
+  const [tab, setTab] = useState<Tab>(params.tab ?? 'theme');
+  const lib = useLibrary(me, true, saved.data?.library);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [openedAt] = useState(() => Date.now());
@@ -124,7 +130,9 @@ export default function EditCorner() {
       </View>
 
       <View style={{ marginHorizontal: spacing.base, height: 176, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', backgroundColor: colors.bg }}>
-        <View style={{ height: 110, backgroundColor: colors.surface2, borderBottomWidth: 1, borderBottomColor: colors.line }} />
+        <View style={{ height: 110, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+          <ThemeBanner height={110} />
+        </View>
         <View style={{ marginTop: -36, flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md, paddingHorizontal: spacing.base }}>
           <FramedAvatar frame={d.frame} uri={profile.data?.avatar_url} name={name} size={56} />
           <View style={{ paddingBottom: 2, flex: 1 }}>
@@ -155,6 +163,8 @@ export default function EditCorner() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: spacing.base, paddingVertical: spacing.md, gap: spacing.sm }}>
         {(
           [
+            ['theme', 'Theme'],
+            ['library', 'Library'],
             ['frames', 'Frame'],
             ['shelf', 'Shelf'],
             ['name', 'Name style'],
@@ -169,7 +179,20 @@ export default function EditCorner() {
         ))}
       </ScrollView>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: spacing.base, paddingBottom: insets.bottom + 120 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: spacing.base, paddingBottom: insets.bottom + 120 + layout.tabBarHeight }}>
+        {tab === 'theme' ? <ThemePicker /> : null}
+        {tab === 'library' ? (
+          <View style={{ gap: spacing.md, marginHorizontal: -spacing.base }} testID="library-picker">
+            <Text variant="callout" tone="muted" style={{ paddingHorizontal: spacing.lg }}>
+              Your library room is separate from the app theme: every room holds the same bookcase and the same books.
+            </Text>
+            <RoomPicker current={lib.current} ownsScene={lib.ownsScene} onPick={lib.pick} size={150} />
+            <View style={{ paddingHorizontal: spacing.lg }}>
+              <LibraryRoom scene={lib.shown} books={lib.books} empty="Add books and they will stand here." />
+            </View>
+            <LockedRoomSheet scene={lib.preview} onClose={lib.closePreview} />
+          </View>
+        ) : null}
         {tab === 'frames' ? (
           <View>
           {resetRow('frame')}
@@ -278,7 +301,7 @@ export default function EditCorner() {
       </ScrollView>
 
       {cart.length && !cartOpen ? (
-        <Animated.View entering={SlideInDown.springify().damping(20)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.bg, paddingHorizontal: spacing.base, paddingTop: spacing.md, paddingBottom: insets.bottom + 10 }}>
+        <Animated.View entering={SlideInDown.springify().damping(20)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.bg, paddingHorizontal: spacing.base, paddingTop: spacing.md, paddingBottom: insets.bottom + 10 + layout.tabBarHeight + spacing.md }}>
           <Btn size="lg" full icon={<CrownSimpleIcon size={18} weight="fill" color={colors.onAccent} />} onPress={() => setCartOpen(true)}>
             {`${cart.length === 1 ? cart[0].name : `${cart.length} items`} · ${money(total)}`}
           </Btn>

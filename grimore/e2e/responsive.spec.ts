@@ -81,8 +81,9 @@ test.describe('@mock responsive layout', () => {
   });
 
   test('switching theme changes fonts and colours', async ({ page }) => {
-    await page.goto('/app-theme');
-    const heading = page.getByText('App theme').first();
+    // Themes live inside Customize, reached from the Grimoire hub.
+    await page.goto('/corner/edit?tab=theme');
+    const heading = page.getByText('Free', { exact: true }).first();
     const before = { font: await heading.evaluate((e) => getComputedStyle(e).fontFamily) };
     const bodyBg = () => heading.evaluate((e) => getComputedStyle(e).color);
     const bgBefore = await bodyBg();

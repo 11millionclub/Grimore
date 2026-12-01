@@ -49,7 +49,7 @@ test.describe('@mock Houses', () => {
   });
 
   test('Customise no longer has a House tab; reset returns a section to the default', async ({ page }) => {
-    await page.goto('/corner/edit');
+    await page.goto('/corner/edit?tab=frames');
     await expect(page.getByText(en.shop.houseTab, { exact: true })).toHaveCount(0);
     const reset = page.getByTestId('reset-frame');
     await reset.click();

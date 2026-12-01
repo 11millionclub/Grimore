@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { ArrowRightIcon, BarcodeIcon, CameraIcon, CaretRightIcon, FileArrowUpIcon, MagnifyingGlassIcon, PencilSimpleLineIcon, QuotesIcon, type IconProps } from '@/components/icons';
 import { LibraryScene } from '@/components/scene';
-import { Press, Sheet, Text } from '@/components/ui';
+import { Press, Screen, Text } from '@/components/ui';
 import { radius, spacing, useTheme } from '@/theme';
 
 type Action = { label: string; hint: string; Icon: ComponentType<IconProps>; href: Parameters<typeof router.push>[0] };
@@ -19,14 +19,17 @@ const ACTIONS: Action[] = [
 ];
 
 /** The wax-seal sheet: ways to add something. Page updates live on each book's page. */
-export default function AddSheet() {
+export default function AddScreen() {
   const { colors } = useTheme();
   const go = (href: Action['href']) => {
     router.back();
     setTimeout(() => router.push(href), 60);
   };
   return (
-    <Sheet title="Add to your grimoire">
+    <Screen title="Add" tabs>
+      <Text variant="callout" tone="muted" style={{ paddingHorizontal: spacing.lg, marginTop: -spacing.sm, marginBottom: spacing.md }}>
+        Add to your grimoire: photograph a shelf, search, scan, save a quote, write a review or import.
+      </Text>
       <View style={{ paddingHorizontal: spacing.lg, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <Press
           accessibilityRole="button"
@@ -78,6 +81,6 @@ export default function AddSheet() {
           To log pages, open the book you are reading.
         </Text>
       </View>
-    </Sheet>
+    </Screen>
   );
 }

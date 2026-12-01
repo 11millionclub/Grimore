@@ -9,6 +9,7 @@ export { BarcodeIcon } from 'phosphor-react-native/src/icons/Barcode';
 export { BatteryFullIcon } from 'phosphor-react-native/src/icons/BatteryFull';
 export { BellIcon } from 'phosphor-react-native/src/icons/Bell';
 export { BookBookmarkIcon } from 'phosphor-react-native/src/icons/BookBookmark';
+export { InfoIcon } from 'phosphor-react-native/src/icons/Info';
 export { BookOpenIcon } from 'phosphor-react-native/src/icons/BookOpen';
 export { BookOpenTextIcon } from 'phosphor-react-native/src/icons/BookOpenText';
 export { BookmarkSimpleIcon } from 'phosphor-react-native/src/icons/BookmarkSimple';

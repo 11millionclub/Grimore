@@ -187,7 +187,8 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
   const { fonts } = useTheme();
   const scene = SCENES[sceneId];
   const [measured, setWidth] = useState(0);
-  const [close, setClose] = useState(true);
+  // Libraries open zoomed out: the whole room. Zooming in is optional (V2 spec, section 4).
+  const [close, setClose] = useState(false);
   const [pageIx, setPage] = useState(0);
   const [held, setHeld] = useState<{ book: ShelfBook; saga?: string; row: number } | null>(null);
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -215,8 +216,9 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
     // covers on display); on wide screens the painting still fills the area.
     const fitBay = (fill.width * 0.97) / bay;
     const cover = Math.max(fill.width / scene.w, fill.height / scene.h);
-    scale = Math.min(fitBay, Math.max(free / (shelfBottom - shelfTop), cover));
-    left = Math.min(0, Math.max(fill.width - scene.w * scale, fill.width / 2 - (scene.x0 + bay / 2) * scale)) / -scale;
+    // Zoomed out (default): the whole room fits the space. Zoomed in: the bookcase fills the width.
+    scale = close ? Math.min(fitBay, Math.max(free / (shelfBottom - shelfTop), cover)) : Math.min(fill.width / scene.w, free / scene.h);
+    left = close ? Math.min(0, Math.max(fill.width - scene.w * scale, fill.width / 2 - (scene.x0 + bay / 2) * scale)) / -scale : -(fill.width - scene.w * scale) / 2 / scale;
     viewH = scene.h * scale;
   } else if (width) {
     scale = close ? (width * 0.97) / bay : width / scene.w;
@@ -279,11 +281,23 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
       </View>
     ) : null;
 
+  const zoomBtn = (
+    <Press
+      testID="library-zoom"
+      accessibilityLabel={close ? 'Show the whole room' : 'Zoom in on the shelves'}
+      onPress={() => setClose(!close)}
+      style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(16,13,11,0.72)', borderWidth: 1, borderColor: 'rgba(198,154,67,0.5)', alignItems: 'center', justifyContent: 'center' }}
+    >
+      {close ? <MagnifyingGlassMinusIcon size={16} color={GILT.champagne} /> : <MagnifyingGlassPlusIcon size={16} color={GILT.champagne} />}
+    </Press>
+  );
+
   if (fill) {
     // The first shelf starts just below the filters (no empty arch on top).
     // When the painting is shorter than the space, it is padded so it can
     // still sit there; the dark gradients cover the padding.
-    const want = shelfTop * scale - (fill.insetTop + 4);
+    // Zoomed out, the room sits centred in the free space between the overlays.
+    const want = close ? shelfTop * scale - (fill.insetTop + 4) : -(fill.insetTop + Math.max(0, (fill.height - fill.insetTop - fill.insetBottom - viewH) / 2));
     const padTop = Math.max(0, -want);
     const startY = Math.max(0, want);
     const padBottom = Math.max(0, fill.height - (viewH + padTop - startY));
@@ -301,8 +315,9 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
           {padBottom > 0 ? <LinearGradient pointerEvents="none" colors={[`rgba(${scene.fade},0)`, `rgb(${scene.fade})`]} style={{ position: 'absolute', left: 0, right: 0, top: padTop + viewH - 90, height: 90 }} /> : null}
         </ScrollView>
         {notice}
-        <View pointerEvents="box-none" style={{ position: 'absolute', right: spacing.md, bottom: fill.insetBottom + spacing.sm }}>
+        <View pointerEvents="box-none" style={{ position: 'absolute', right: spacing.md, bottom: fill.insetBottom + spacing.sm, flexDirection: 'row', gap: 6 }}>
           {pager}
+          {zoomBtn}
         </View>
         {held ? (
           <View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0 }, captionLow ? { bottom: fill.insetBottom + spacing.sm } : { top: fill.insetTop + spacing.sm }]}>

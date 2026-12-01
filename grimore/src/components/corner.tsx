@@ -41,6 +41,7 @@ import {
 import { Sigil } from '@/components/sigil';
 import { Avatar } from '@/components/ui';
 import { HOUSE_IDS, houseTokens, type HouseId } from '@/theme/houses';
+import { ThemeFrame } from '@/components/theme-decor';
 import { useTheme } from '@/theme';
 
 import { LibraryScene, type SceneId } from './scene';
@@ -271,14 +272,17 @@ export function FramedAvatar({ frame, uri, name, size = 92 }: { frame: string; u
   const f = FRAMES[frame] ?? FRAMES.ember;
   const Badge = f.badge;
   const outer = size + 18;
+  // The two theme frames are drawn from the active theme's art (V2 spec, section 16).
+  const themeFrame = frame === 'theme-a' || frame === 'ember' ? 0 : frame === 'theme-b' ? 1 : null;
   return (
     <View style={{ width: outer, height: outer, borderRadius: outer / 2, backgroundColor: colors.bg, padding: 3 }}>
       <View style={{ flex: 1, borderRadius: outer / 2, padding: 3 }}>
-        <RingFill r={f.ring} size={outer} />
+        {themeFrame === null ? <RingFill r={f.ring} size={outer} /> : null}
         <View style={{ flex: 1, borderRadius: outer / 2, backgroundColor: colors.bg, padding: 3, alignItems: 'center', justifyContent: 'center' }}>
           <Avatar uri={uri} name={name} size={size} />
         </View>
       </View>
+      {themeFrame !== null ? <ThemeFrame size={outer + 6} variant={themeFrame} offset={-3} /> : null}
       {f.sigil && !f.orbit ? (
         <View style={{ position: 'absolute', alignSelf: 'center', bottom: -6, width: 30, height: 30, borderRadius: 15, borderWidth: 3, borderColor: colors.bg, backgroundColor: houseTokens[f.sigil].primary, alignItems: 'center', justifyContent: 'center' }}>
           <Sigil house={f.sigil} size={16} color={houseTokens[f.sigil].onPrimary} label={false} />

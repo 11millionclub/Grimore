@@ -12,6 +12,7 @@ import { ProfileHero } from '@/components/profile-hero';
 import { ShelvesView } from '@/components/shelves-view';
 import { StatsView } from '@/components/stats-view';
 import { MyShelfPreview, useScene } from '@/components/library-panel';
+import { ThemeCorners } from '@/components/theme-decor';
 import { FollowingFeed, ReadingSections } from '@/components/hub/home-sections';
 import { GildedTabs } from '@/components/ornament';
 import { Btn, IconBtn, Press, Screen, Skeleton, shareText, Text } from '@/components/ui';
@@ -98,7 +99,8 @@ function ReadersCodexCard() {
   const year = new Date().getFullYear();
   const open = (period: 'month' | 'year') => router.push({ pathname: '/wrapped', params: { period } });
   return (
-    <View style={{ marginHorizontal: spacing.lg, marginTop: spacing.md, borderRadius: radius.card, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.surface, padding: spacing.base, gap: spacing.md }}>
+    <View style={{ marginHorizontal: spacing.lg, marginTop: spacing.md, borderRadius: radius.card, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.surface, padding: spacing.base, paddingHorizontal: spacing.lg, gap: spacing.md }}>
+      <ThemeCorners size={22} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
           <BookBookmarkIcon size={20} weight="fill" color={colors.onAccent} />
