@@ -10,6 +10,7 @@ import { CaretRightIcon, CheckIcon, CrownSimpleIcon, MusicNotesIcon, PencilSimpl
 import { Btn, Press, Text, toast } from '@/components/ui';
 import { LibraryRoom } from '@/components/library-room';
 import { LockedRoomSheet, RoomPicker, useLibrary } from '@/components/library-panel';
+import { ThemeBanner } from '@/components/theme-decor';
 import { ThemePicker } from '@/components/theme-picker';
 import { useCorner, useMyHouse, useMyId, useMyProfile, usePaywalls, useShop } from '@/hooks/queries';
 import { useTranslation } from '@/i18n';
@@ -129,7 +130,9 @@ export default function EditCorner() {
       </View>
 
       <View style={{ marginHorizontal: spacing.base, height: 176, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', backgroundColor: colors.bg }}>
-        <View style={{ height: 110, backgroundColor: colors.surface2, borderBottomWidth: 1, borderBottomColor: colors.line }} />
+        <View style={{ height: 110, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+          <ThemeBanner height={110} />
+        </View>
         <View style={{ marginTop: -36, flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md, paddingHorizontal: spacing.base }}>
           <FramedAvatar frame={d.frame} uri={profile.data?.avatar_url} name={name} size={56} />
           <View style={{ paddingBottom: 2, flex: 1 }}>

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -165,6 +166,11 @@ export function ThemePicker() {
 
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} testID="theme-picker">
+      <Press accessibilityRole="link" onPress={() => router.push({ pathname: '/theme-board', params: { theme: current, scheme } })} style={{ alignSelf: 'flex-start', marginBottom: spacing.md, minHeight: 36, justifyContent: 'center' }}>
+        <Text variant="small" tone="accent" style={{ fontFamily: fonts.semibold }}>
+          See this theme&apos;s board: header, motifs, frames, palette and type
+        </Text>
+      </Press>
       {section('Free', GENRES.filter((g) => g.tier === 'free'), 'Included for everyone.')}
       {section('Premium', GENRES.filter((g) => g.tier === 'premium'), paywalls ? 'Unlock with points or in the shop.' : 'Free while Grimore is in testing.')}
     </View>

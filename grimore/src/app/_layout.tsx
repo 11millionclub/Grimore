@@ -167,6 +167,7 @@ function Navigation() {
           <Stack.Screen name="discover" />
           <Stack.Screen name="points" />
           <Stack.Screen name="app-theme" />
+          <Stack.Screen name="theme-board" />
           <Stack.Screen name="avatar" />
           <Stack.Screen name="reading-session" />
           <Stack.Screen name="wheel" />

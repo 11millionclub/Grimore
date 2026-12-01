@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaretLeftIcon, XIcon } from '@/components/icons';
 import { layout, spacing, useTheme } from '@/theme';
 
+import { ThemeHeader } from '@/components/theme-decor';
+
 import { IconBtn } from './button';
 import { Text } from './text';
 
@@ -76,10 +78,9 @@ export function Screen({
     <>
       {hero ?? <View style={{ height: barHeight }} />}
       {large && title && !hero ? (
-        <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, paddingTop: spacing.xs }}>
-          <Text variant="display" accessibilityRole="header">
-            {title}
-          </Text>
+        // Each theme's own header artwork, with the page title as live text in its calm centre.
+        <View style={{ paddingBottom: spacing.lg }}>
+          <ThemeHeader title={title} />
         </View>
       ) : null}
       {children}

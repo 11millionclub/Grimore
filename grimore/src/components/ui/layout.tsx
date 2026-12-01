@@ -16,6 +16,8 @@ import { radius, spacing, useTheme } from '@/theme';
 
 import { Btn } from './button';
 import { Press } from './press';
+import { ThemeEmpty, ThemeMark } from '@/components/theme-decor';
+
 import { Text } from './text';
 
 export function Progress({ value, height = 4, style, color }: { value: number; height?: number; style?: StyleProp<ViewStyle>; color?: string }) {
@@ -69,11 +71,11 @@ export function Flourish({ style, centered }: { style?: StyleProp<ViewStyle>; ce
 }
 
 export function SectionHead({ title, action, onAction, accessory }: { title: string; action?: string; onAction?: () => void; /** A small control beside the title (e.g. an info button). */ accessory?: ReactNode }) {
-  const { colors, fonts } = useTheme();
+  const { fonts } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginBottom: spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 }}>
-        <View style={{ width: 7, height: 7, backgroundColor: colors.gold, transform: [{ rotate: '45deg' }] }} />
+        <ThemeMark size={16} />
         <Text variant="h2" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontSize: 22 }}>
           {title}
         </Text>
@@ -131,6 +133,8 @@ export function EmptyState({ icon, title, body, action, onAction }: { icon?: Rea
   const { colors } = useTheme();
   return (
     <View style={{ alignItems: 'center', paddingVertical: spacing.xxxl, paddingHorizontal: spacing.xl, gap: spacing.sm }}>
+      {/* The theme's empty-state illustration; an icon, when given, sits on it. */}
+      <ThemeEmpty size={140} />
       {icon ? (
         <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.goldSoft, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs }}>{icon}</View>
       ) : null}

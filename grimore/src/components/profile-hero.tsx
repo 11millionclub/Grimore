@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -9,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FramedAvatar, StyledName, type CornerLook } from '@/components/corner';
 import { ReaderMarks } from '@/components/house-badge';
 import { HousePlate } from '@/components/house-plate';
-import { SCENES, type LibraryScene } from '@/components/library-room';
-import { GiltDivider } from '@/components/ornament';
+import { type LibraryScene } from '@/components/library-room';
+import { ThemeBanner, ThemeDivider } from '@/components/theme-decor';
 import { SocialLinks } from '@/components/social-links';
 import { Press, Text } from '@/components/ui';
 import type { Profile } from '@/services/profile';
@@ -64,10 +63,9 @@ export function ProfileHero({
   return (
     <View style={{ backgroundColor: colors.bg }}>
       <View style={{ height: BANNER, overflow: 'hidden' }}>
-        {/* Community banners are no longer worn here: the reader's library room is the header. */}
-        <Image source={SCENES[scene].image} style={{ position: 'absolute', inset: 0 }} contentFit="cover" contentPosition="top" accessibilityIgnoresInvertColors />
-        {/* The banner follows the app theme: the library room, washed with the theme's accent, fading into its page colour. */}
-        <LinearGradient colors={[withAlpha(colors.accent, 0.28), withAlpha(colors.bg, 0.35), colors.bg]} locations={[0, 0.55, 1]} style={{ position: 'absolute', inset: 0 }} />
+        {/* The theme's own profile banner (V2 spec, section 16): not the library art. */}
+        <ThemeBanner height={BANNER} />
+        <LinearGradient colors={[withAlpha(colors.bg, 0), withAlpha(colors.bg, 0), colors.bg]} locations={[0, 0.6, 1]} style={{ position: 'absolute', inset: 0 }} />
         {/* Top-right corner of the banner, just under the transparent app bar. */}
         <View style={{ position: 'absolute', right: spacing.md, top: insets.top + layout.navBarHeight + spacing.xs, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>{actions}</View>
       </View>
@@ -96,7 +94,7 @@ export function ProfileHero({
         <SocialLinks socials={profile.socials} />
         {counts ? (
           <>
-            <GiltDivider width={260} style={{ marginTop: spacing.base }} />
+            <ThemeDivider width={260} style={{ marginTop: spacing.base }} />
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, marginTop: 4 }}>
               <Count n={counts.books} label="books" />
               <Count n={counts.followers} label="followers" onPress={() => router.push({ pathname: '/follows/[userId]', params: { userId: profile.id, tab: 'followers' } })} />
