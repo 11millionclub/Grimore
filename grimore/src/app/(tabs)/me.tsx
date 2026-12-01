@@ -11,7 +11,7 @@ import { BookBookmarkIcon, PaintBrushIcon, ShareNetworkIcon } from '@/components
 import { ProfileHero } from '@/components/profile-hero';
 import { ShelvesView } from '@/components/shelves-view';
 import { StatsView } from '@/components/stats-view';
-import { isScene } from '@/components/library-panel';
+import { useScene } from '@/components/library-panel';
 import { GildedTabs } from '@/components/ornament';
 import { Btn, IconBtn, Press, Screen, Skeleton, shareText, Text } from '@/components/ui';
 import { useCorner, useCounts, useMyId, useMyProfile } from '@/hooks/queries';
@@ -26,6 +26,7 @@ export default function Me() {
   const counts = useCounts(me);
   const [tab, setTab] = useState<'corner' | 'posts' | 'stats' | 'shelves'>('corner');
   const c = corner.data;
+  const scene = useScene(c?.library);
   const look = c ? { theme: c.theme, frame: c.frame, shelf: c.shelf, name_style: c.name_style, pack: c.pack, banner_url: c.community_banner?.banner_url ?? null } : DEFAULT_LOOK;
   const p = profile.data;
 
@@ -33,7 +34,7 @@ export default function Me() {
     <ProfileHero
       profile={p}
       look={look}
-      scene={isScene(c?.library) ? c.library : 'classic'}
+      scene={scene}
       counts={counts.data}
       actions={
         <>

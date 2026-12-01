@@ -48,7 +48,7 @@ export function ProfileHero({
   counts,
   actions,
   children,
-  scene = 'classic',
+  scene = 'fantasy',
 }: {
   profile: Profile;
   look: CornerLook;

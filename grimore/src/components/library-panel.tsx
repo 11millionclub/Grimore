@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 
 import { CaretRightIcon, CheckIcon, CoinsIcon, LockSimpleIcon } from '@/components/icons';
-import { FREE_SCENES, LibraryRoom, SCENE_IDS, SCENES, type LibraryScene, type ShelfBook } from '@/components/library-room';
+import { FREE_SCENES, LibraryRoom, SCENE_IDS, SCENES, toScene, type LibraryScene, type ShelfBook } from '@/components/library-room';
 import { Btn, Chip, Press, Text, toast } from '@/components/ui';
 import { usePaywalls } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
@@ -13,7 +13,7 @@ import { qk } from '@/lib/query-client';
 import { getPurchases, saveCorner } from '@/services/corner';
 import { myItems } from '@/services/houses';
 import { listWholeLibrary, type LibraryEntry } from '@/services/library';
-import { GILT, radius, spacing, useTheme } from '@/theme';
+import { GILT, genre, radius, spacing, useTheme } from '@/theme';
 import { inFilter, LIBRARY_FILTERS, type LibraryFilter } from '@/utils/library-filter';
 
 export { inFilter, LIBRARY_FILTERS, type LibraryFilter } from '@/utils/library-filter';
@@ -21,6 +21,25 @@ export { inFilter, LIBRARY_FILTERS, type LibraryFilter } from '@/utils/library-f
 const toShelf = (e: LibraryEntry): ShelfBook => ({ id: e.book.id, title: e.book.title, authors: e.book.authors, year: e.book.first_published_year, pages: e.book.page_count_estimate, cover_url: e.book.cover_url, featured: e.status === 'reading' });
 
 export const isScene = (v: string | null | undefined): v is LibraryScene => !!v && v in SCENES;
+
+/**
+ * The library to show: the one the reader picked, or, until they pick one,
+ * the environment that matches their app theme. Library and app theme are
+ * separate choices: changing theme never overwrites a library they chose.
+ * ("classic" was everyone's default before there was a choice, so it counts
+ * as not chosen.)
+ */
+export function sceneFor(saved: string | null | undefined, themeGenre: string): LibraryScene {
+  if (saved && saved !== 'classic') {
+    const s = toScene(saved);
+    if (s) return s;
+  }
+  return (toScene(genre(themeGenre).library) ?? 'fantasy') as LibraryScene;
+}
+export function useScene(saved: string | null | undefined): LibraryScene {
+  const { genre: g } = useTheme();
+  return sceneFor(saved, g);
+}
 
 /**
  * Everything a library view needs: the whole library (paginated, no cap)
@@ -35,7 +54,7 @@ export function useLibrary(userId: string, isMe: boolean, saved?: string | null)
   const paywalls = usePaywalls();
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [preview, setPreview] = useState<LibraryScene | null>(null);
-  const current: LibraryScene = isScene(saved) ? saved : 'classic';
+  const current = useScene(saved);
   const ownsScene = (s: LibraryScene) => !paywalls || FREE_SCENES.includes(s) || (items.data ?? []).some((x) => x.item_key === `library:${s}`) || (bought.data ?? []).includes(`library:${s}`);
 
   const books = useMemo(() => {
@@ -171,7 +190,7 @@ export function LibraryPanel({ userId, scene: saved }: { userId: string; scene?:
 /** On your own profile: the way into your library, which has its own tab. */
 export function EnterGrimoreCard({ scene }: { scene?: string | null }) {
   const { fonts } = useTheme();
-  const s: LibraryScene = isScene(scene) ? scene : 'classic';
+  const s = useScene(scene);
   return (
     <Press accessibilityLabel="Open your library" onPress={() => router.navigate('/grimore')} style={{ marginHorizontal: spacing.lg, height: 150, borderRadius: 18, overflow: 'hidden', borderWidth: 1.5, borderColor: GILT.gold, maxWidth: 760, alignSelf: 'stretch' }}>
       <Image source={SCENES[s].image} style={{ position: 'absolute', inset: 0 }} contentFit="cover" />

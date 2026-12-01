@@ -29,7 +29,7 @@ import { signOut } from '@/services/auth';
 import { confirmAction } from '@/lib/confirm';
 import { exportMyData } from '@/services/export';
 import { deleteMyAccount, updatePreferences, updateProfile } from '@/services/profile';
-import { genre, radius, spacing, useAppTheme, useTheme } from '@/theme';
+import { genre, radius, spacing, themeName, useAppTheme, useTheme } from '@/theme';
 
 const NOTIFS: [string, string][] = [
   ['games', 'Daily games'],
@@ -42,7 +42,7 @@ const NOTIFS: [string, string][] = [
 export default function Settings() {
   const themeGenre = useAppTheme((s) => s.genre);
   const themeMode = useAppTheme((s) => s.mode);
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
   const profile = useMyProfile();
@@ -187,7 +187,7 @@ export default function Settings() {
       </Group>
 
       <Group title="Appearance">
-        <Row icon={icon(PaletteIcon)} label="App theme" value={`${genre(themeGenre).name} · ${themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}`} onPress={() => router.push('/app-theme')} right={chevron} last />
+        <Row icon={icon(PaletteIcon)} label="App theme" value={`${themeName(genre(themeGenre), scheme)}${themeMode === 'system' ? ' · follows device' : ''}`} onPress={() => router.push('/app-theme')} right={chevron} last />
       </Group>
 
       <Group title="Newsletter">

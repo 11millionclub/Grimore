@@ -2,45 +2,64 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { palettes, type Palette } from './colors';
+import { type Palette } from './colors';
 import { GENRE_FONTS, type FontSet } from './font-sets';
 
-/** A few colours are enough to describe a palette; the rest is derived. */
-type Base = { bg: string; surface: string; surface2: string; surface3: string; ink: string; muted: string; faint: string; accent: string; onAccent: string; gold: string; good: string; danger: string; dark: boolean };
+import { contrast, ensureContrast, luminance, parseColor, toHex } from './contrast';
 
-function hexToRgb(hex: string) {
-  const h = hex.replace('#', '');
-  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-}
+const hexToRgb = (hex: string) => parseColor(hex);
 export const rgba = (hex: string, a: number) => `rgba(${hexToRgb(hex).join(',')},${a})`;
+const mix = (a: string, b: string, t: number) => toHex(hexToRgb(a).map((v, i) => v + (hexToRgb(b)[i] - v) * t) as [number, number, number]);
 
-export function build(b: Base): Palette {
+/**
+ * The semantic roles of the specification (section 3) as given there:
+ * appBackground, surface, surfaceMuted, textPrimary, textSecondary, accent,
+ * accentSoft, border and the theme's metallic/ornament colour.
+ */
+type Spec = { bg: string; surface: string; muted: string; ink: string; secondary: string; accent: string; accentSoft: string; border: string; metallic: string };
+
+/**
+ * Builds a full palette from the specified tokens. The specification's HEX
+ * values are starter proposals to be validated for contrast, so a token is
+ * only nudged (darker on light themes, lighter on dark ones) where text would
+ * otherwise read below WCAG AA (4.5:1 for text, 3:1 for icons and ornament).
+ */
+export function fromSpec(t: Spec): Palette {
+  const dark = luminance(t.bg) < 0.2;
+  const surfaces = [t.bg, t.surface, t.muted];
+  const text = (c: string) => ensureContrast(c, surfaces, 4.5);
+  const accent = text(t.accent);
+  const onAccent = ['#FFFFFF', '#101010', t.bg, t.ink].sort((x, y) => contrast(y, accent) - contrast(x, accent))[0];
+  const muted = text(t.secondary);
+  const good = text(dark ? '#8FC79F' : '#2F6B45');
+  const danger = text(dark ? '#F2958C' : '#B3261E');
   return {
-    bg: b.bg,
-    surface: b.surface,
-    surface2: b.surface2,
-    surface3: b.surface3,
-    line: rgba(b.ink, b.dark ? 0.12 : 0.1),
-    lineStrong: rgba(b.ink, b.dark ? 0.26 : 0.22),
-    ink: b.ink,
-    muted: b.muted,
-    faint: b.faint,
-    accent: b.accent,
-    accentSoft: rgba(b.accent, b.dark ? 0.14 : 0.1),
-    onAccent: b.onAccent,
-    gold: b.gold,
-    goldSoft: rgba(b.gold, 0.18),
-    good: b.good,
-    goodSoft: rgba(b.good, 0.12),
-    danger: b.danger,
-    glass: rgba(b.surface, 0.95),
-    glassEdge: rgba(b.ink, 0.08),
-    scrim: b.dark ? 'rgba(0,0,0,0.6)' : rgba(b.ink, 0.45),
-    shadow: b.dark ? 'rgba(0,0,0,0.55)' : rgba(b.ink, 0.14),
+    bg: t.bg,
+    surface: t.surface,
+    surface2: t.muted,
+    surface3: mix(t.muted, dark ? '#FFFFFF' : '#000000', dark ? 0.08 : 0.06),
+    line: t.border,
+    lineStrong: mix(t.border, t.ink, 0.3),
+    ink: text(t.ink),
+    muted,
+    faint: text(mix(t.secondary, t.bg, 0.15)),
+    accent,
+    accentSoft: t.accentSoft,
+    onAccent,
+    gold: ensureContrast(t.metallic, surfaces, 3),
+    goldSoft: rgba(t.metallic, 0.2),
+    good,
+    goodSoft: rgba(good, 0.12),
+    danger,
+    glass: rgba(t.surface, 0.95),
+    glassEdge: rgba(t.ink, 0.08),
+    scrim: dark ? 'rgba(0,0,0,0.6)' : rgba(t.ink, 0.45),
+    shadow: dark ? 'rgba(0,0,0,0.55)' : rgba(t.ink, 0.14),
   };
 }
 
-export type GenreId = 'fantasy' | 'romance' | 'scifi' | 'horror' | 'literary' | 'mystery' | 'historical' | 'contemporary';
+/** Theme families of the specification's catalogue (section 2). */
+export type GenreId = 'minimalist' | 'fantasy' | 'cottagecore' | 'scifi' | 'academia' | 'gothic' | 'steampunk' | 'coastal' | 'dystopian';
 export type Scheme = 'light' | 'dark';
 export type ThemeMode = Scheme | 'system';
 
@@ -50,143 +69,130 @@ export type BarColors = { bg: string; edge: string; active: string; idle: string
 export type Genre = {
   id: GenreId;
   name: string;
+  /** Names of the light and dark themes (e.g. "Light Academia"). */
+  names: Partial<Record<Scheme, string>>;
   blurb: string;
+  tier: 'free' | 'premium';
+  /** Which variants exist: Steampunk, Coastal and Dystopian have one. */
+  variants: Scheme[];
   fonts: FontSet;
   palettes: Record<Scheme, Palette>;
-  /** Tab bar colours; derived from the palette unless the genre sets its own. */
-  bars?: Partial<Record<Scheme, BarColors>>;
+  /** The library environment suggested with this theme (its id in library-room). */
+  library: string;
 };
 
-/** Fantasy light keeps the original walnut-and-gold bar. */
-const WALNUT: BarColors = { bg: 'rgba(28,19,13,0.97)', edge: 'rgba(198,154,67,0.65)', active: '#E8D19B', idle: 'rgba(242,233,216,0.72)', seal: '#54202A', sealEdge: '#C69A43', sealIcon: '#E8D19B', dot: '#C69A43' };
-
-function deriveBar(c: Palette, dark: boolean): BarColors {
-  return {
-    bg: rgba(c.surface, 0.97),
-    edge: rgba(c.gold, 0.65),
-    active: dark ? c.accent : c.accent,
-    idle: c.muted,
-    seal: c.accent,
-    sealEdge: c.gold,
-    sealIcon: c.onAccent,
-    dot: c.gold,
-  };
+/** The bar keeps one silhouette and icon set everywhere; a theme only recolours it. */
+function deriveBar(c: Palette): BarColors {
+  return { bg: rgba(c.surface, 0.97), edge: rgba(c.gold, 0.7), active: c.accent, idle: c.muted, seal: c.accent, sealEdge: c.gold, sealIcon: c.onAccent, dot: c.gold };
 }
 
-/** Themes by book genre, each with a light and a dark palette. Fantasy is the original Grimore look. */
+const both = (light: Spec, dark: Spec) => ({ light: fromSpec(light), dark: fromSpec(dark) });
+const one = (p: Spec) => {
+  const x = fromSpec(p);
+  return { light: x, dark: x };
+};
+
+/** The catalogue, with the specification's starter colour tokens (section 5). */
 export const GENRES: Genre[] = [
   {
-    id: 'fantasy',
-    name: 'Fantasy',
-    blurb: 'Walnut, ivory and antique gold',
-    fonts: GENRE_FONTS.fantasy.fonts,
-    palettes: palettes,
-    bars: { light: WALNUT },
+    id: 'minimalist', name: 'Minimalist', names: { light: 'Minimalist Light', dark: 'Minimalist Dark' }, blurb: 'Clean, airy and quiet', tier: 'free', variants: ['light', 'dark'], fonts: GENRE_FONTS.minimalist.fonts, library: 'minimalist',
+    palettes: both(
+      { bg: '#F4F0E7', surface: '#FBFAF6', muted: '#E8E4DA', ink: '#26352D', secondary: '#68736A', accent: '#315A45', accentSoft: '#C8D2C2', border: '#D9D5CA', metallic: '#8C6D2F' },
+      { bg: '#171A18', surface: '#222724', muted: '#2D342F', ink: '#F0F0E9', secondary: '#AEB8AE', accent: '#78977D', accentSoft: '#35483B', border: '#414A43', metallic: '#B89A5E' },
+    ),
   },
   {
-    id: 'romance',
-    name: 'Romance',
-    blurb: 'Blush pages and deep wine',
-    fonts: GENRE_FONTS.romance.fonts,
-    palettes: {
-      light: build({ bg: '#FBF1F0', surface: '#FFFAF9', surface2: '#F3E1E0', surface3: '#E6C9C9', ink: '#2A1216', muted: '#6B4750', faint: '#7A5760', accent: '#7A1F35', onAccent: '#FFF6F5', gold: '#9C6A28', good: '#3F6B4A', danger: '#A3302A', dark: false }),
-      dark: build({ bg: '#1A0B10', surface: '#26121A', surface2: '#321A23', surface3: '#482633', ink: '#F8E8EA', muted: '#D7B3BA', faint: '#B8949C', accent: '#F2A7B5', onAccent: '#1A0B10', gold: '#D9A866', good: '#9CC7A6', danger: '#F29A8E', dark: true }),
-    },
+    id: 'fantasy', name: 'Fantasy', names: { light: 'Fantasy Light', dark: 'Fantasy Dark' }, blurb: 'Enchanted, arcane, a little magical', tier: 'free', variants: ['light', 'dark'], fonts: GENRE_FONTS.fantasy.fonts, library: 'fantasy',
+    palettes: both(
+      { bg: '#F3EBDD', surface: '#FBF7EF', muted: '#E7DDCF', ink: '#30263B', secondary: '#766A78', accent: '#72518C', accentSoft: '#D8C8E4', border: '#D8C9B6', metallic: '#C5A66A' },
+      { bg: '#17111F', surface: '#24192E', muted: '#30233B', ink: '#F1EAF4', secondary: '#BDB0C6', accent: '#9B72C0', accentSoft: '#49345E', border: '#51415F', metallic: '#AEB5C4' },
+    ),
   },
   {
-    id: 'scifi',
-    name: 'Science fiction',
-    blurb: 'Steel, cyan and deep navy',
-    fonts: GENRE_FONTS.scifi.fonts,
-    palettes: {
-      light: build({ bg: '#EEF2F6', surface: '#FFFFFF', surface2: '#E1E7EE', surface3: '#CBD5E0', ink: '#0B1626', muted: '#45556A', faint: '#56667B', accent: '#0A6680', onAccent: '#FFFFFF', gold: '#8F6510', good: '#1F7A55', danger: '#B42318', dark: false }),
-      dark: build({ bg: '#070D1A', surface: '#0E1729', surface2: '#152138', surface3: '#1F2E4C', ink: '#E6EEF8', muted: '#A3B4CB', faint: '#8597B0', accent: '#5CD6F0', onAccent: '#04101C', gold: '#F2C14E', good: '#6FD3A1', danger: '#FF8A80', dark: true }),
-    },
+    id: 'cottagecore', name: 'Cottagecore', names: { light: 'Cottagecore Light', dark: 'Cottagecore Dark' }, blurb: 'Moss, timber and lantern light', tier: 'free', variants: ['light', 'dark'], fonts: GENRE_FONTS.cottagecore.fonts, library: 'cottagecore',
+    palettes: both(
+      { bg: '#E8E6D8', surface: '#F4F0E4', muted: '#D8DCCB', ink: '#2D3528', secondary: '#6E7564', accent: '#586B43', accentSoft: '#C4CDAF', border: '#C8C5B4', metallic: '#765238' },
+      { bg: '#25271F', surface: '#303328', muted: '#3B4032', ink: '#F0E9D8', secondary: '#B9B29E', accent: '#91A16B', accentSoft: '#46523A', border: '#555644', metallic: '#8B6545' },
+    ),
   },
   {
-    id: 'horror',
-    name: 'Horror',
-    blurb: 'Bone, blood red and charcoal',
-    fonts: GENRE_FONTS.horror.fonts,
-    palettes: {
-      light: build({ bg: '#EFEAE0', surface: '#F8F5EE', surface2: '#E3DCCF', surface3: '#D0C6B5', ink: '#17120F', muted: '#554A41', faint: '#635850', accent: '#8B0E12', onAccent: '#F8F5EE', gold: '#86621F', good: '#3B5B3A', danger: '#A3241B', dark: false }),
-      dark: build({ bg: '#0F0F10', surface: '#18181A', surface2: '#222224', surface3: '#303033', ink: '#EDE7DC', muted: '#B8B0A5', faint: '#979087', accent: '#EA5E62', onAccent: '#0F0F10', gold: '#C9A45C', good: '#8FB98C', danger: '#FF7A6E', dark: true }),
-    },
+    id: 'scifi', name: 'Sci-Fi', names: { light: 'Sci-Fi Light', dark: 'Sci-Fi Dark' }, blurb: 'Clean surfaces, turquoise light', tier: 'premium', variants: ['light', 'dark'], fonts: GENRE_FONTS.scifi.fonts, library: 'scifi',
+    palettes: both(
+      { bg: '#EEF5F4', surface: '#FAFDFC', muted: '#DDEBE9', ink: '#172D32', secondary: '#5E7478', accent: '#18A9B5', accentSoft: '#B9E8E7', border: '#C5D9D8', metallic: '#24444B' },
+      { bg: '#10191E', surface: '#17262D', muted: '#20343B', ink: '#EAF7F6', secondary: '#9BB7B9', accent: '#20C5D0', accentSoft: '#174B53', border: '#31545A', metallic: '#20C5D0' },
+    ),
   },
   {
-    id: 'literary',
-    name: 'Literary fiction',
-    blurb: 'Plain paper and ink',
-    fonts: GENRE_FONTS.literary.fonts,
-    palettes: {
-      light: build({ bg: '#FAF8F3', surface: '#FFFFFF', surface2: '#F0ECE3', surface3: '#E0D9CB', ink: '#1A1A1A', muted: '#524E47', faint: '#625D55', accent: '#1F3A5F', onAccent: '#FFFFFF', gold: '#8C6B26', good: '#2F6B45', danger: '#B3261E', dark: false }),
-      dark: build({ bg: '#16171A', surface: '#1F2024', surface2: '#292A2F', surface3: '#36383E', ink: '#EEECE6', muted: '#B8B4AB', faint: '#999589', accent: '#A9C1E8', onAccent: '#111318', gold: '#D2B36B', good: '#8FC79F', danger: '#F2958C', dark: true }),
-    },
+    id: 'academia', name: 'Academia', names: { light: 'Light Academia', dark: 'Dark Academia' }, blurb: 'Parchment, ink and antique brass', tier: 'premium', variants: ['light', 'dark'], fonts: GENRE_FONTS.academia.fonts, library: 'fantasy',
+    palettes: both(
+      { bg: '#F1E8D6', surface: '#FBF6EA', muted: '#E5D8C2', ink: '#34291F', secondary: '#766B5B', accent: '#7C5737', accentSoft: '#D7C29A', border: '#D7C7AE', metallic: '#9A7440' },
+      { bg: '#211D19', surface: '#2D2721', muted: '#393128', ink: '#F0E6D4', secondary: '#B7A990', accent: '#A7834F', accentSoft: '#55432D', border: '#514536', metallic: '#A7834F' },
+    ),
   },
   {
-    id: 'mystery',
-    name: 'Mystery & crime',
-    blurb: 'Noir greys and mustard',
-    fonts: GENRE_FONTS.mystery.fonts,
-    palettes: {
-      light: build({ bg: '#ECECEA', surface: '#F8F8F6', surface2: '#DFDFDC', surface3: '#C9C9C5', ink: '#121212', muted: '#474745', faint: '#575755', accent: '#232323', onAccent: '#F5C542', gold: '#806009', good: '#2F6B45', danger: '#A3241B', dark: false }),
-      dark: build({ bg: '#0E0E0E', surface: '#181818', surface2: '#222222', surface3: '#2E2E2E', ink: '#ECECEC', muted: '#B0B0B0', faint: '#949494', accent: '#E0B53F', onAccent: '#111111', gold: '#E0B53F', good: '#8FC79F', danger: '#F2958C', dark: true }),
-    },
+    id: 'gothic', name: 'Romantic Gothic', names: { light: 'Romantic Gothic Light', dark: 'Romantic Gothic Dark' }, blurb: 'Stone pillars, roses and candlelight', tier: 'premium', variants: ['light', 'dark'], fonts: GENRE_FONTS.gothic.fonts, library: 'gothic',
+    palettes: both(
+      { bg: '#F0E6E0', surface: '#FAF5F1', muted: '#E4D6D0', ink: '#38252A', secondary: '#806D70', accent: '#98515E', accentSoft: '#D8B5B8', border: '#D6C3BC', metallic: '#B49A75' },
+      { bg: '#1D1218', surface: '#2A1921', muted: '#39232D', ink: '#F2E8E7', secondary: '#C0AEB0', accent: '#76283E', accentSoft: '#4A2633', border: '#593542', metallic: '#B99A75' },
+    ),
   },
   {
-    id: 'historical',
-    name: 'Historical',
-    blurb: 'Parchment by day, dark academia by night',
-    fonts: GENRE_FONTS.historical.fonts,
-    palettes: {
-      light: build({ bg: '#EDE0C4', surface: '#F7EEDB', surface2: '#E4D4B2', surface3: '#D4BF96', ink: '#2A1B0E', muted: '#5A462D', faint: '#5F4B32', accent: '#6B3A1A', onAccent: '#F7EEDB', gold: '#7E5A17', good: '#3E5A2E', danger: '#9E2F22', dark: false }),
-      dark: build({ bg: '#15120E', surface: '#211C16', surface2: '#2C261D', surface3: '#3E3528', ink: '#EDE3D1', muted: '#C2B398', faint: '#A39479', accent: '#C9A45C', onAccent: '#15120E', gold: '#C9A45C', good: '#8FAF8A', danger: '#E08A7E', dark: true }),
-    },
+    id: 'steampunk', name: 'Steampunk', names: { dark: 'Steampunk' }, blurb: 'Brass, copper and old leather', tier: 'premium', variants: ['dark'], fonts: GENRE_FONTS.steampunk.fonts, library: 'steampunk',
+    palettes: one({ bg: '#241C16', surface: '#33271D', muted: '#443426', ink: '#F1E3CF', secondary: '#BDA98E', accent: '#B7793E', accentSoft: '#70502F', border: '#71563A', metallic: '#C49A55' }),
   },
   {
-    id: 'contemporary',
-    name: 'Contemporary & YA',
-    blurb: 'Bright, clean and a little violet',
-    fonts: GENRE_FONTS.contemporary.fonts,
-    palettes: {
-      light: build({ bg: '#F7F6FB', surface: '#FFFFFF', surface2: '#ECEAF5', surface3: '#DAD6EA', ink: '#17142A', muted: '#4D4864', faint: '#5D5876', accent: '#5B3FD0', onAccent: '#FFFFFF', gold: '#946010', good: '#1F7A55', danger: '#C0262D', dark: false }),
-      dark: build({ bg: '#121022', surface: '#1B1830', surface2: '#24203E', surface3: '#322D52', ink: '#EEEBFA', muted: '#B8B2D4', faint: '#9993B8', accent: '#B5A6FF', onAccent: '#121022', gold: '#F2C45A', good: '#7FD1A6', danger: '#FF8F8A', dark: true }),
-    },
+    id: 'coastal', name: 'Coastal', names: { light: 'Coastal' }, blurb: 'Sea mist, teal and weathered timber', tier: 'premium', variants: ['light'], fonts: GENRE_FONTS.coastal.fonts, library: 'coastal',
+    palettes: one({ bg: '#E9F0ED', surface: '#F7F5EE', muted: '#D9E5E1', ink: '#18333A', secondary: '#61777A', accent: '#286C78', accentSoft: '#B5D2D1', border: '#C6D5D0', metallic: '#203D56' }),
+  },
+  {
+    id: 'dystopian', name: 'Dystopian', names: { dark: 'Dystopian' }, blurb: 'Concrete, rust and returning green', tier: 'premium', variants: ['dark'], fonts: GENRE_FONTS.dystopian.fonts, library: 'dystopian',
+    palettes: one({ bg: '#242522', surface: '#30312C', muted: '#3B3D36', ink: '#E9E4D6', secondary: '#B0AA98', accent: '#A66B42', accentSoft: '#59634A', border: '#55564B', metallic: '#C18B4E' }),
   },
 ];
 
-export const genre = (id: string | null | undefined): Genre => GENRES.find((g) => g.id === id) ?? GENRES[0];
+export const genre = (id: string | null | undefined): Genre => GENRES.find((g) => g.id === id) ?? GENRES.find((g) => g.id === 'academia')!;
+/** The scheme a family actually shows: single-variant themes ignore light/dark. */
+export const schemeFor = (g: Genre, s: Scheme): Scheme => (g.variants.includes(s) ? s : g.variants[0]);
+export const themeName = (g: Genre, s: Scheme) => g.names[schemeFor(g, s)] ?? g.name;
 
 export function barColors(g: Genre, scheme: Scheme): BarColors {
-  return g.bars?.[scheme] ?? deriveBar(g.palettes[scheme], scheme === 'dark');
+  return deriveBar(g.palettes[schemeFor(g, scheme)]);
 }
 
-/** The old colour-only themes, mapped to the closest genre and mode so nobody loses their choice. */
+/** Earlier theme ids, mapped to the closest theme so nobody loses their choice. */
 export const LEGACY_THEMES: Record<string, { genre: GenreId; mode: Scheme }> = {
-  ivory: { genre: 'fantasy', mode: 'light' },
-  midnight: { genre: 'fantasy', mode: 'dark' },
-  paper: { genre: 'literary', mode: 'light' },
-  slate: { genre: 'mystery', mode: 'dark' },
-  parchment: { genre: 'historical', mode: 'light' },
-  forest: { genre: 'literary', mode: 'light' },
-  rose: { genre: 'romance', mode: 'light' },
-  velvet: { genre: 'romance', mode: 'dark' },
-  academia: { genre: 'historical', mode: 'dark' },
+  ivory: { genre: 'academia', mode: 'light' },
+  midnight: { genre: 'academia', mode: 'dark' },
+  paper: { genre: 'minimalist', mode: 'light' },
+  slate: { genre: 'minimalist', mode: 'dark' },
+  parchment: { genre: 'academia', mode: 'light' },
+  forest: { genre: 'cottagecore', mode: 'light' },
+  rose: { genre: 'gothic', mode: 'light' },
+  velvet: { genre: 'gothic', mode: 'dark' },
+  academia: { genre: 'academia', mode: 'dark' },
   celestial: { genre: 'scifi', mode: 'dark' },
-  emerald: { genre: 'fantasy', mode: 'dark' },
+  emerald: { genre: 'cottagecore', mode: 'dark' },
+  // Genre themes from the previous pass (never released).
+  romance: { genre: 'gothic', mode: 'light' },
+  horror: { genre: 'dystopian', mode: 'dark' },
+  literary: { genre: 'minimalist', mode: 'light' },
+  mystery: { genre: 'minimalist', mode: 'dark' },
+  historical: { genre: 'academia', mode: 'light' },
+  contemporary: { genre: 'minimalist', mode: 'light' },
 };
 
 /**
- * Reads a saved theme value: the new "genre:mode" form, a bare genre, or an
- * old theme id. Unknown values fall back to Fantasy, light.
+ * Reads a saved theme value: "family:mode", a bare family, or an earlier id.
+ * Unknown values fall back to Light Academia (the original Grimore look).
  */
 export function parseThemeValue(v: string | null | undefined): { genre: GenreId; mode: ThemeMode } {
-  if (!v) return { genre: 'fantasy', mode: 'light' };
-  if (LEGACY_THEMES[v]) return LEGACY_THEMES[v];
+  const fallback = { genre: 'academia' as GenreId, mode: 'light' as ThemeMode };
+  if (!v) return fallback;
   const [g, m] = v.split(':');
-  const known = GENRES.some((x) => x.id === g);
   const mode: ThemeMode = m === 'dark' || m === 'light' || m === 'system' ? m : 'light';
-  return known ? { genre: g as GenreId, mode } : { genre: 'fantasy', mode: 'light' };
+  if (GENRES.some((x) => x.id === g)) return { genre: g as GenreId, mode };
+  if (LEGACY_THEMES[g]) return m ? { genre: LEGACY_THEMES[g].genre, mode } : LEGACY_THEMES[g];
+  return fallback;
 }
 export const themeValue = (g: GenreId, m: ThemeMode) => `${g}:${m}`;
 
@@ -200,15 +206,20 @@ type ThemeState = {
   setAccountValue: (v: string) => void;
 };
 export const useAppTheme = create<ThemeState>()(
-  persist((set) => ({ genre: 'fantasy', mode: 'light', set: (genre, mode) => set({ genre, mode }), setAccountValue: (accountValue) => set({ accountValue }) }), {
+  persist((set) => ({ genre: 'academia', mode: 'light', set: (genre, mode) => set({ genre, mode }), setAccountValue: (accountValue) => set({ accountValue }) }), {
     name: 'grimore-app-theme',
-    version: 2,
+    version: 3,
     storage: createJSONStorage(() => AsyncStorage),
     // Version 1 stored { id: 'ivory' | 'midnight' | ... }.
     migrate: (old, version) => {
       if (version < 2) {
         const p = parseThemeValue((old as { id?: string } | null)?.id);
         return { genre: p.genre, mode: p.mode } as ThemeState;
+      }
+      if (version < 3) {
+        const o = old as ThemeState;
+        const p = parseThemeValue(`${o.genre}:${o.mode}`);
+        return { ...o, genre: p.genre, mode: p.mode } as ThemeState;
       }
       return old as ThemeState;
     },

@@ -8,7 +8,7 @@ import { CornerBlocks } from '@/components/corner-view';
 import { PostCard } from '@/components/feed';
 import { ChatCircleDotsIcon, DotsThreeIcon } from '@/components/icons';
 import { ProfileHero } from '@/components/profile-hero';
-import { isScene } from '@/components/library-panel';
+import { useScene } from '@/components/library-panel';
 import { GildedTabs } from '@/components/ornament';
 import { Btn, EmptyState, IconBtn, Screen, Skeleton, Text, toast } from '@/components/ui';
 import { useCorner, useCounts, useMyId, useProfileByUsername } from '@/hooks/queries';
@@ -80,6 +80,7 @@ export default function UserProfile() {
       { text: 'Cancel', style: 'cancel' },
     ]);
 
+  const scene = useScene(corner.data?.library);
   if (profile.isLoading) return <Screen title="" back large={false}><Skeleton height={320} rounded={0} /></Screen>;
   if (!p) return <Screen title="Reader" back><EmptyState title="Reader not found" /></Screen>;
   if (p.id === me) return <Redirect href="/me" />;
@@ -92,7 +93,7 @@ export default function UserProfile() {
     <ProfileHero
       profile={p}
       look={look}
-      scene={isScene(c?.library) ? c.library : 'classic'}
+      scene={scene}
       counts={counts.data}
       actions={
         <>

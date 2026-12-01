@@ -2,7 +2,7 @@ import * as Font from 'expo-font';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { barColors, genre, useAppTheme, type BarColors, type Genre, type GenreId, type Scheme, type ThemeMode } from './app-themes';
+import { barColors, genre, schemeFor, useAppTheme, type BarColors, type Genre, type GenreId, type Scheme, type ThemeMode } from './app-themes';
 import { type Palette } from './colors';
 import { GENRE_FONTS, type FontSet } from './font-sets';
 import { buildType, layout, motion, radius, spacing, type TypeScale } from './tokens';
@@ -22,11 +22,12 @@ export type Theme = {
   bar: BarColors;
 };
 
-export function makeTheme(g: Genre, scheme: Scheme, mode: ThemeMode = scheme): Theme {
+export function makeTheme(g: Genre, wanted: Scheme, mode: ThemeMode = wanted): Theme {
+  const scheme = schemeFor(g, wanted);
   return { genre: g.id, mode, scheme, colors: g.palettes[scheme], fonts: g.fonts, type: buildType(g.fonts), bar: barColors(g, scheme) };
 }
 
-const DEFAULT = makeTheme(genre('fantasy'), 'light');
+const DEFAULT = makeTheme(genre('academia'), 'light');
 const ThemeContext = createContext<Theme>(DEFAULT);
 const ReadyContext = createContext(false);
 
@@ -89,7 +90,11 @@ export const useThemeReady = () => useContext(ReadyContext);
 /** The current genre by lamplight, for a subtree that needs a dark surround (camera). */
 export function DarkTheme({ children }: { children: ReactNode }) {
   const t = useTheme();
-  const value = useMemo(() => makeTheme(genre(t.genre), 'dark', 'dark'), [t.genre]);
+  // Coastal has no dark variant: its camera surround borrows Minimalist Dark.
+  const value = useMemo(() => {
+    const g = genre(t.genre);
+    return makeTheme(g.variants.includes('dark') ? g : genre('minimalist'), 'dark', 'dark');
+  }, [t.genre]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

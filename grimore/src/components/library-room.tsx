@@ -5,30 +5,43 @@ import { useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { CaretLeftIcon, CaretRightIcon, LockSimpleIcon, MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon } from '@/components/icons';
-import { Cartouche, CartoucheText } from '@/components/ornament';
 import { Press, Text } from '@/components/ui';
 import { GILT, radius, spacing, useTheme } from '@/theme';
 import { groupSagas, hash, spineTitle, type SagaBook } from '@/utils/sagas';
 
-export type LibraryScene = 'classic' | 'hobbit' | 'palace' | 'academia' | 'simple' | 'minimal';
+export type LibraryScene = 'minimalist' | 'fantasy' | 'cottagecore' | 'scifi' | 'gothic' | 'steampunk' | 'coastal' | 'dystopian';
 
 /**
- * Each room is a painting with one empty bookcase. Geometry is in the
- * painting's own pixels (before the 2x export): the bay's left and right
- * edges and the top of each board, from the top shelf down.
+ * One canonical bookcase for every library (scripts/build-libraries.py draws
+ * it into each environment at these exact coordinates): the same silhouette,
+ * bay, six shelves and capacity everywhere. Units are half the 1254 px art.
+ * Only the room around it and the bookcase's materials change.
  */
-export const SCENES: Record<LibraryScene, { name: string; image: number; w: number; h: number; x0: number; x1: number; boards: number[]; light: boolean; /** RGB the overlays fade to (default: the dark room). */ fade?: string }> = {
-  classic: { name: 'Classic Library', image: require('@/assets/images/libraries/classic.jpg'), w: 607, h: 540, x0: 308, x1: 514, boards: [110, 167, 221, 274, 328, 382, 441], light: false },
-  hobbit: { name: 'Hillside Library', image: require('@/assets/images/libraries/hobbit.jpg'), w: 606, h: 540, x0: 190, x1: 468, boards: [158, 214, 271, 328, 384, 442], light: false },
-  palace: { name: 'Palace Library', image: require('@/assets/images/libraries/palace.jpg'), w: 607, h: 555, x0: 240, x1: 514, boards: [113, 171, 228, 284, 341, 399, 457], light: true },
-  academia: { name: 'Dark Academia Library', image: require('@/assets/images/libraries/academia.jpg'), w: 606, h: 555, x0: 218, x1: 496, boards: [102, 161, 218, 274, 332, 392, 456], light: false },
-  // Simpler, painted-free bookcases (free for everyone).
-  simple: { name: 'Simple Walnut', image: require('@/assets/images/libraries/simple.jpg'), w: 606, h: 540, x0: 200, x1: 406, boards: [96, 156, 214, 272, 330, 388, 446], light: false, fade: '26,18,13' },
-  minimal: { name: 'Minimal Oak', image: require('@/assets/images/libraries/minimal.jpg'), w: 606, h: 540, x0: 200, x1: 406, boards: [96, 156, 214, 272, 330, 388, 446], light: true, fade: '222,213,198' },
+export const CANON = { w: 627, h: 627, x0: 169, x1: 458, boards: [75, 132.5, 190, 247.5, 305, 362.5, 420] } as const;
+
+type Scene = { name: string; image: number; w: number; h: number; x0: number; x1: number; boards: readonly number[]; light: boolean; /** RGB the overlays fade to: the room's floor. */ fade: string };
+const scene = (name: string, image: number, light: boolean, fade: string): Scene => ({ name, image, light, fade, ...CANON });
+
+export const SCENES: Record<LibraryScene, Scene> = {
+  minimalist: scene('Minimalist', require('@/assets/images/libraries/minimalist.jpg'), true, '185,144,105'),
+  fantasy: scene('Fantasy', require('@/assets/images/libraries/fantasy.jpg'), false, '114,74,77'),
+  cottagecore: scene('Cottagecore', require('@/assets/images/libraries/cottagecore.jpg'), false, '105,65,39'),
+  scifi: scene('Sci-Fi', require('@/assets/images/libraries/scifi.jpg'), false, '40,44,50'),
+  gothic: scene('Romantic Gothic', require('@/assets/images/libraries/gothic.jpg'), false, '91,47,40'),
+  steampunk: scene('Steampunk', require('@/assets/images/libraries/steampunk.jpg'), false, '113,57,34'),
+  coastal: scene('Coastal', require('@/assets/images/libraries/coastal.jpg'), true, '178,136,107'),
+  dystopian: scene('Dystopian', require('@/assets/images/libraries/dystopian.jpg'), false, '79,60,43'),
 };
 export const SCENE_IDS = Object.keys(SCENES) as LibraryScene[];
-/** Rooms every reader has without unlocking. */
-export const FREE_SCENES: LibraryScene[] = ['classic', 'simple', 'minimal'];
+/** Rooms every reader has without unlocking (the free themes' rooms). */
+export const FREE_SCENES: LibraryScene[] = ['minimalist', 'fantasy', 'cottagecore'];
+/** Rooms saved before the eight environments, mapped to the closest one. */
+const LEGACY_SCENES: Record<string, LibraryScene> = { classic: 'fantasy', hobbit: 'cottagecore', palace: 'gothic', academia: 'fantasy', simple: 'minimalist', minimal: 'minimalist' };
+export function toScene(v: string | null | undefined): LibraryScene | null {
+  if (!v) return null;
+  if ((SCENE_IDS as string[]).includes(v)) return v as LibraryScene;
+  return LEGACY_SCENES[v] ?? null;
+}
 
 /** Cloth bindings in jewel tones; one per saga so a series reads as a set. */
 const BINDINGS = [
@@ -52,7 +65,7 @@ type Row = { spines: Spine[]; face: { book: ShelfBook; w: number; h: number } | 
  * Books you are reading stand face-out at the end of the top shelves, like
  * a bookshop display. Returns one page per bookcase.
  */
-function pack(books: ShelfBook[], scene: (typeof SCENES)[LibraryScene]) {
+function pack(books: ShelfBook[], scene: Scene) {
   const rows = scene.boards.length - 1;
   const width = scene.x1 - scene.x0 - 4;
   const rowH = (r: number) => scene.boards[r + 1] - scene.boards[r] - 6;
@@ -242,7 +255,7 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
     left = close ? scene.x0 - (width / scale - bay) / 2 : 0;
     viewH = ((close ? shelfBottom : scene.h) - top) * scale;
   }
-  const legible = 12 * scale >= 16;
+  const legible = 12 * scale >= 15;
 
   const room = (
     <View style={{ width, height: viewH, overflow: 'hidden' }}>
@@ -306,7 +319,7 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
     const startY = Math.max(0, want);
     const padBottom = Math.max(0, fill.height - (viewH + padTop - startY));
     return (
-      <View style={{ width: fill.width, height: fill.height, backgroundColor: scene.fade ? `rgb(${scene.fade})` : GILT.black }}>
+      <View style={{ width: fill.width, height: fill.height, backgroundColor: `rgb(${scene.fade})` }}>
         <ScrollView
           key={`${sceneId}-${Math.round(scale * 100)}`}
           ref={scroller}
@@ -316,7 +329,7 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
           contentContainerStyle={{ paddingTop: padTop, paddingBottom: padBottom }} showsVerticalScrollIndicator={false} bounces={false}>
           {room}
           {/* The painting fades into the dark below it instead of ending on a hard edge. */}
-          {padBottom > 0 ? <LinearGradient pointerEvents="none" colors={[`rgba(${scene.fade ?? '16,13,11'},0)`, `rgb(${scene.fade ?? '16,13,11'})`]} style={{ position: 'absolute', left: 0, right: 0, top: padTop + viewH - 90, height: 90 }} /> : null}
+          {padBottom > 0 ? <LinearGradient pointerEvents="none" colors={[`rgba(${scene.fade},0)`, `rgb(${scene.fade})`]} style={{ position: 'absolute', left: 0, right: 0, top: padTop + viewH - 90, height: 90 }} /> : null}
         </ScrollView>
         {notice}
         <View pointerEvents="box-none" style={{ position: 'absolute', right: spacing.md, bottom: fill.insetBottom + spacing.sm }}>
@@ -341,11 +354,6 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
       ) : (
         <View style={{ aspectRatio: 1 }} />
       )}
-      <View pointerEvents="box-none" style={{ position: 'absolute', top: 8, left: 0, right: 0, alignItems: 'center' }}>
-        <Cartouche size="sm">
-          <CartoucheText size={14}>{scene.name}</CartoucheText>
-        </Cartouche>
-      </View>
       <View style={{ position: 'absolute', bottom: 8, right: 8, flexDirection: 'row', gap: 6 }}>
         {pager}
         <Press
