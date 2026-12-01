@@ -41,7 +41,6 @@ const NOTIFS: [string, string][] = [
 
 export default function Settings() {
   const themeGenre = useAppTheme((s) => s.genre);
-  const themeMode = useAppTheme((s) => s.mode);
   const { colors, scheme } = useTheme();
   const me = useMyId()!;
   const qc = useQueryClient();
@@ -187,7 +186,7 @@ export default function Settings() {
       </Group>
 
       <Group title="Appearance">
-        <Row icon={icon(PaletteIcon)} label="App theme" value={`${themeName(genre(themeGenre), scheme)}${themeMode === 'system' ? ' · follows device' : ''}`} onPress={() => router.push('/app-theme')} right={chevron} last />
+        <Row icon={icon(PaletteIcon)} label="Customize" value={themeName(genre(themeGenre), scheme)} onPress={() => router.push({ pathname: '/corner/edit', params: { tab: 'theme' } })} right={chevron} last />
       </Group>
 
       <Group title="Newsletter">

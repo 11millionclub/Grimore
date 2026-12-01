@@ -70,7 +70,7 @@ test.describe('@mock signed-in app', () => {
   });
 
   test('Customise toggles off a selected item and offers no banners', async ({ page }) => {
-    await page.goto('/corner/edit');
+    await page.goto('/corner/edit?tab=frames');
     await expect(page.getByText('My Grimore').first()).toBeVisible();
     // The saved Gold frame is shown as selected; tapping it again goes back to the default.
     const gold = page.getByRole('button', { name: /^Gold/ });
@@ -80,7 +80,7 @@ test.describe('@mock signed-in app', () => {
     // Black, White and Gold in every theme, plus two in the theme's own colours.
     for (const name of ['Black', 'White', 'Gold']) await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
     // Banner themes, stickers and the House tab are gone.
-    await expect(page.getByText('Theme', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Banner stickers')).toHaveCount(0);
     await expect(page.getByText('Name and stickers')).toHaveCount(0);
   });
 

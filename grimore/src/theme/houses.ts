@@ -22,8 +22,10 @@ export const HOUSE_IDS: HouseId[] = ['wanderers', 'weavers', 'luminaries', 'seek
 export type HouseTokens = { primary: string; onPrimary: string; ink: string; inkDark: string; secondary: string };
 
 export const houseTokens: Record<HouseId, HouseTokens> = {
-  // Deep navy · compass
-  wanderers: { primary: '#152D49', onPrimary: '#F2E9D8', ink: '#152D49', inkDark: '#8FB0D8', secondary: '#E6D7B4' },
+  // Deep navy identity, turquoise badge · compass
+  // The badge disc is solid turquoise with the dark compass, so it reads on dark
+  // themes as well as light ones (V2 spec, section 8). Text stays navy / pale blue.
+  wanderers: { primary: '#3FC1D3', onPrimary: '#0B1826', ink: '#152D49', inkDark: '#8FB0D8', secondary: '#E6D7B4' },
   // Dark salmon / terracotta · endless thread
   weavers: { primary: '#C76849', onPrimary: '#1A120A', ink: '#9A4429', inkDark: '#E08E70', secondary: '#F3D2C4' },
   // Mustard yellow · starburst

@@ -16,7 +16,7 @@ test.describe('@mock reviews and invites', () => {
 
   test('Inscribe offers a review, not a post', async ({ page }) => {
     await page.goto('/add');
-    await expect(page.getByText('Write a review')).toBeVisible();
+    await expect(page.getByText('Write a review', { exact: true })).toBeVisible();
     await expect(page.getByText('Write a post')).toHaveCount(0);
   });
 

@@ -68,7 +68,7 @@ export function Flourish({ style, centered }: { style?: StyleProp<ViewStyle>; ce
   );
 }
 
-export function SectionHead({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+export function SectionHead({ title, action, onAction, accessory }: { title: string; action?: string; onAction?: () => void; /** A small control beside the title (e.g. an info button). */ accessory?: ReactNode }) {
   const { colors, fonts } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginBottom: spacing.md }}>
@@ -77,6 +77,7 @@ export function SectionHead({ title, action, onAction }: { title: string; action
         <Text variant="h2" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontSize: 22 }}>
           {title}
         </Text>
+        {accessory}
       </View>
       {action ? (
         <Press onPress={onAction} accessibilityRole="button" hitSlop={8}>

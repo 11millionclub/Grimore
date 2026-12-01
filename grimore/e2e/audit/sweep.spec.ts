@@ -21,7 +21,7 @@ import { useMockBackend } from '../fixtures';
 
 const OUT = path.join(__dirname, '..', '..', 'e2e-audit');
 // The fifteen themes of the catalogue (single-variant families appear once).
-const CATALOGUE = ['minimalist:light', 'minimalist:dark', 'fantasy:light', 'fantasy:dark', 'cottagecore:light', 'cottagecore:dark', 'scifi:light', 'scifi:dark', 'academia:light', 'academia:dark', 'gothic:light', 'gothic:dark', 'steampunk:dark', 'coastal:light', 'dystopian:dark'];
+const CATALOGUE = ['minimalist:light', 'minimalist:dark', 'fantasy:light', 'fantasy:dark', 'cottagecore:light', 'cottagecore:dark', 'scifi:light', 'scifi:dark', 'gothic:light', 'gothic:dark', 'steampunk:dark', 'coastal:light', 'dystopian:dark'];
 const THEMES = (process.env.AUDIT_THEMES?.split(',') ?? CATALOGUE).map((t) => t.split(':') as [string, string]);
 const WIDTHS = (process.env.AUDIT_WIDTHS ?? '320,360,390,430,768').split(',').map(Number);
 /** Screens shown on the contact sheets. */

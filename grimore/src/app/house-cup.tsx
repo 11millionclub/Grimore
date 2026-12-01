@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 
-import { CaretRightIcon } from '@/components/icons';
+import { CaretRightIcon, InfoIcon } from '@/components/icons';
 import { PointsLink } from '@/components/house-cup-card';
 import { HouseName } from '@/components/house-name';
 import { Sigil } from '@/components/sigil';
-import { Press, Screen, SectionHead, Skeleton, Text } from '@/components/ui';
+import { Btn, Press, Screen, SectionHead, Skeleton, Text } from '@/components/ui';
 import { useMyHouse } from '@/hooks/queries';
 import { useTranslation } from '@/i18n';
 import { getDuels, getStandings, listSeasons, myPoints } from '@/services/houses';
@@ -30,6 +30,7 @@ export function HouseCupView({ embedded = false }: { embedded?: boolean }) {
   const mine = useMyHouse();
   const h = mine.data?.house ?? null;
   const seasons = useQuery({ queryKey: ['seasons'], queryFn: listSeasons });
+  const [howOpen, setHowOpen] = useState(false);
   const standings = useQuery({ queryKey: ['standings'], queryFn: () => getStandings(), refetchInterval: 30_000 });
   const duels = useQuery({ queryKey: ['duels'], queryFn: getDuels });
   const points = useQuery({ queryKey: ['myHousePoints'], queryFn: () => myPoints(), enabled: !!h });
@@ -70,7 +71,14 @@ export function HouseCupView({ embedded = false }: { embedded?: boolean }) {
         </View>
       ) : null}
 
-      <SectionHead title={t('cup.standings')} />
+      <SectionHead
+        title={t('cup.standings')}
+        accessory={
+          <Press testID="points-info" accessibilityRole="button" accessibilityLabel={t('cup.howTitle')} hitSlop={10} onPress={() => setHowOpen(true)} style={{ padding: 2 }}>
+            <InfoIcon size={18} color={colors.muted} />
+          </Press>
+        }
+      />
       <View style={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}>
         {standings.isLoading
           ? [0, 1, 2, 3].map((k) => <Skeleton key={k} height={64} rounded={radius.card} />)
@@ -175,9 +183,18 @@ export function HouseCupView({ embedded = false }: { embedded?: boolean }) {
         </View>
       ) : null}
 
-      <View style={{ marginTop: spacing.xxl }}>
-        <SectionHead title={t('cup.howTitle')} />
-        <View style={{ marginHorizontal: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, padding: spacing.base, gap: 6 }}>
+
+    </>
+  );
+  // Inside the Houses tab the tab's own screen provides the scroll.
+
+  // How points work: kept, but only on demand (V2 spec, section 9).
+  const howSheet = (
+    <Modal visible={howOpen} transparent animationType="fade" onRequestClose={() => setHowOpen(false)}>
+      <Pressable accessibilityLabel={t('common.close')} onPress={() => setHowOpen(false)} style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' }}>
+        <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+          <Text variant="h2">{t('cup.howTitle')}</Text>
+        <View style={{ backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, padding: spacing.base, gap: 6 }}>
           <Text variant="small">{t('cup.howBody')}</Text>
           {ROWS.map(([k, v]) => (
             <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}>
@@ -193,11 +210,23 @@ export function HouseCupView({ embedded = false }: { embedded?: boolean }) {
             {t('cup.cap')}
           </Text>
         </View>
-      </View>
-    </>
+      
+          <Btn variant="secondary" onPress={() => setHowOpen(false)}>
+            {t('common.close')}
+          </Btn>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
-  // Inside the Houses tab the tab's own screen provides the scroll.
-  return embedded ? body : <Screen title={t('cup.title')} back refreshing={standings.isRefetching} onRefresh={() => Promise.all([standings.refetch(), duels.refetch(), points.refetch(), seasons.refetch()])}>{body}</Screen>;
+  return embedded ? (
+    <>
+      {body}
+      {howSheet}
+    </>
+  ) : <Screen title={t('cup.title')} back refreshing={standings.isRefetching} onRefresh={() => Promise.all([standings.refetch(), duels.refetch(), points.refetch(), seasons.refetch()])}>
+      {body}
+      {howSheet}
+    </Screen>;
 }
 
 export default function Route() {

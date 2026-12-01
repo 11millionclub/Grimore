@@ -27,7 +27,7 @@ export function makeTheme(g: Genre, wanted: Scheme, mode: ThemeMode = wanted): T
   return { genre: g.id, mode, scheme, colors: g.palettes[scheme], fonts: g.fonts, type: buildType(g.fonts), bar: barColors(g, scheme) };
 }
 
-const DEFAULT = makeTheme(genre('academia'), 'light');
+const DEFAULT = makeTheme(genre('fantasy'), 'light');
 const ThemeContext = createContext<Theme>(DEFAULT);
 const ReadyContext = createContext(false);
 

@@ -44,7 +44,7 @@ export function Screen({
   barTransparent?: boolean;
   /** Fixed bar pinned to the bottom (composer, CTA). */
   footer?: ReactNode;
-  /** A tab root: leave room for the floating tab bar. */
+  /** A tab root (no back button). Every screen leaves room for the bottom bar. */
   tabs?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
@@ -60,7 +60,8 @@ export function Screen({
     y.value = e.contentOffset.y;
   });
   const barHeight = insets.top + layout.navBarHeight;
-  const tabSpace = tabs ? layout.tabBarHeight + 24 : 0;
+  // The bottom bar is shown on every screen, so every screen keeps clear of it.
+  const tabSpace = layout.tabBarHeight + 24;
   const bottomPad = insets.bottom + (footer ? 24 : 40) + tabSpace;
 
   const smallTitle = useAnimatedStyle(() => {
@@ -163,7 +164,7 @@ export function Sheet({ children, title, subtitle, scroll = true }: { children: 
   );
   if (!scroll)
     return (
-      <View style={{ flex: 1, backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing.base }}>
+      <View style={{ flex: 1, backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing.base + layout.tabBarHeight + spacing.lg }}>
         {head}
         {children}
       </View>

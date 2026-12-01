@@ -1,6 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
-import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { router, usePathname } from 'expo-router';
 import type { ComponentType } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,31 +8,40 @@ import { BookOpenIcon, BooksIcon, CompassIcon, PuzzlePieceIcon, ShieldIcon, type
 import { Press, Text } from '@/components/ui';
 import { layout, spacing, useTheme } from '@/theme';
 
-const TABS: Record<string, { label: string; Icon: ComponentType<IconProps> }> = {
-  explore: { label: 'Explore', Icon: CompassIcon },
+type Item = { key: string; label: string; href: '/explore' | '/add' | '/' | '/houses' | '/play'; Icon: ComponentType<IconProps>; match: (p: string) => boolean };
+
+/** Five destinations, always in this order (V2 spec, section 2). */
+const ITEMS: Item[] = [
+  { key: 'explore', label: 'Explore', href: '/explore', Icon: CompassIcon, match: (p) => p.startsWith('/explore') || p === '/discover' || p === '/search' },
   // A row of books with the last one leaning: the add flow.
-  log: { label: 'Add', Icon: BooksIcon },
-  // The Grimoire hub: an open book in the central seal, no label.
-  index: { label: 'Grimoire', Icon: BookOpenIcon },
-  houses: { label: 'Houses', Icon: ShieldIcon },
-  play: { label: 'Play', Icon: PuzzlePieceIcon },
-};
+  { key: 'add', label: 'Add', href: '/add', Icon: BooksIcon, match: (p) => p === '/add' || p === '/log' || p === '/import' },
+  // The Grimoire hub: an open book in the central seal, no label. The bookshelf and Customize belong to it.
+  { key: 'grimoire', label: 'Grimoire', href: '/', Icon: BookOpenIcon, match: (p) => p === '/' || p === '/me' || p === '/grimore' || p.startsWith('/corner') || p === '/app-theme' },
+  { key: 'houses', label: 'Houses', href: '/houses', Icon: ShieldIcon, match: (p) => p.startsWith('/houses') || p.startsWith('/house') || p.startsWith('/common-room') || p.startsWith('/cup-active') },
+  { key: 'play', label: 'Play', href: '/play', Icon: PuzzlePieceIcon, match: (p) => p.startsWith('/play') || p === '/points' || p === '/leaderboard' },
+];
+
+/** Routes that take the whole screen on purpose (camera, a running game, the story). */
+const HIDDEN = [/^\/scan/, /^\/game\//, /^\/wrapped/];
+export const tabBarHidden = (path: string) => HIDDEN.some((r) => r.test(path));
 
 const SEAL = 52;
 
 /**
- * One bar for every theme: same size, order, icons and labels; a theme only
- * recolours it. The seal in the middle opens the Grimoire hub (the bookshelf
- * screen counts as part of it). Add is an action: it opens the add sheet.
+ * The bottom bar, shown on every screen (V2 spec, section 2): it is drawn once
+ * at the root, above whatever screen is open, including Add. One silhouette,
+ * order, icon set and label placement in every theme; a theme only recolours it.
  */
-export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
+export function TabBar() {
   const insets = useSafeAreaInsets();
-  // The bar takes the colours of the chosen app theme.
   const { bar, fonts } = useTheme();
+  const path = usePathname();
+  if (tabBarHidden(path)) return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(insets.bottom, spacing.md), paddingHorizontal: spacing.md }}>
       <View
         accessibilityRole="tablist"
+        testID="tab-bar"
         style={{
           height: layout.tabBarHeight,
           maxWidth: 520,
@@ -54,19 +62,15 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
           elevation: 14,
         }}
       >
-        {state.routes.map((route, index) => {
-          const meta = TABS[route.name];
-          if (!meta) return null;
-          const here = state.routes[state.index]?.name;
-          const focused = state.index === index || (route.name === 'index' && (here === 'grimore' || here === 'me'));
+        {ITEMS.map((item) => {
+          const focused = item.match(path);
           const tap = () => {
             if (Platform.OS !== 'web') void Haptics.selectionAsync();
-            if (route.name === 'log') return router.push('/add');
-            if (state.index !== index) navigateToTab(route.key);
+            if (!focused || path !== item.href) router.navigate(item.href);
           };
-          if (route.name === 'index')
+          if (item.key === 'grimoire')
             return (
-              <Press key={route.key} onPress={tap} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel="Grimoire" hitSlop={8} style={{ width: 58, alignItems: 'center' }}>
+              <Press key={item.key} onPress={tap} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel="Grimoire" hitSlop={8} style={{ width: 58, alignItems: 'center' }}>
                 <View
                   style={{
                     width: SEAL,
@@ -89,19 +93,19 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
                 </View>
               </Press>
             );
-          const { Icon } = meta;
+          const { Icon } = item;
           return (
             <Pressable
-              key={route.key}
+              key={item.key}
               onPress={tap}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={meta.label}
+              accessibilityLabel={item.label}
               style={{ flex: 1, maxWidth: 64, height: layout.tabBarHeight - 8, alignItems: 'center', justifyContent: 'center', gap: 2 }}
             >
               <Icon size={23} weight={focused ? 'fill' : 'regular'} color={focused ? bar.active : bar.idle} />
               <Text style={{ fontFamily: focused ? fonts.semibold : fonts.medium, fontSize: 10, lineHeight: 13 }} numberOfLines={1} color={focused ? bar.active : bar.idle}>
-                {meta.label}
+                {item.label}
               </Text>
               <View style={{ position: 'absolute', bottom: 2, width: 5, height: 5, transform: [{ rotate: '45deg' }], backgroundColor: focused ? bar.dot : 'transparent' }} />
             </Pressable>

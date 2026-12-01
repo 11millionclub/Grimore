@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { MessageAlerts } from '@/components/app-actions';
+import { TabBar } from '@/components/tab-bar';
 import { Text, ToastHost, toast } from '@/components/ui';
 import { useMyHouse, useMyProfile, usePreferences } from '@/hooks/queries';
 import { envError } from '@/lib/env';
@@ -36,7 +37,6 @@ export default function RootLayout() {
   );
 }
 
-const sheet: NativeStackNavigationOptions = { presentation: 'formSheet', sheetAllowedDetents: [0.75, 1], sheetGrabberVisible: false, sheetCornerRadius: 18 };
 const fullscreen: NativeStackNavigationOptions = { presentation: 'fullScreenModal', animation: 'slide_from_bottom' };
 
 /** Waits for the active theme's fonts (only that theme's files are loaded). */
@@ -123,22 +123,23 @@ function Navigation() {
 
         <Stack.Protected guard={signedIn && onboarded && !needsHouse && !recovering}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="add" options={sheet} />
-          <Stack.Screen name="search" options={sheet} />
-          <Stack.Screen name="progress/[bookId]" options={sheet} />
-          <Stack.Screen name="community/join/[id]" options={sheet} />
+          {/* Add opens like a page, under the persistent bottom bar (V2 spec, section 2). */}
+          <Stack.Screen name="add" />
+          <Stack.Screen name="search" />
+          <Stack.Screen name="progress/[bookId]" />
+          <Stack.Screen name="community/join/[id]" />
           <Stack.Screen name="community/invite/[code]" />
-          <Stack.Screen name="shelves/new" options={sheet} />
+          <Stack.Screen name="shelves/new" />
           <Stack.Screen name="scan" options={fullscreen} />
           <Stack.Screen name="game/[id]" options={{ ...fullscreen, gestureEnabled: false }} />
           <Stack.Screen name="wrapped" options={fullscreen} />
-          <Stack.Screen name="corner/edit" options={fullscreen} />
-          <Stack.Screen name="community/new" options={fullscreen} />
-          <Stack.Screen name="quiz" options={fullscreen} />
-          <Stack.Screen name="compose" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="review/[bookId]" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="thread/new/[communityId]" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="import" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="corner/edit" />
+          <Stack.Screen name="community/new" />
+          <Stack.Screen name="quiz" />
+          <Stack.Screen name="compose" />
+          <Stack.Screen name="review/[bookId]" />
+          <Stack.Screen name="thread/new/[communityId]" />
+          <Stack.Screen name="import" />
           <Stack.Screen name="profile/edit" />
           <Stack.Screen name="post/[id]" />
           <Stack.Screen name="messages" />
@@ -173,6 +174,8 @@ function Navigation() {
           <Stack.Screen name="invite" />
         </Stack.Protected>
       </Stack>
+      {/* The bottom bar sits above every signed-in screen, including Add. */}
+      {signedIn && onboarded && !needsHouse && !recovering ? <TabBar /> : null}
       {signedIn && onboarded && !needsHouse ? <MessageAlerts /> : null}
       {signedIn && onboarded && !needsHouse ? <InviteRedeemer /> : null}
       <ToastHost />
