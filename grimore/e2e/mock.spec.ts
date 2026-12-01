@@ -17,19 +17,33 @@ test.describe('@mock signed-in app', () => {
     await expect(page.getByText('A parable that refuses to look away')).toBeVisible();
   });
 
-  test('tab bar navigates between the main sections', async ({ page }) => {
+  test('five-item bar: Explore, Add, Grimoire (centre, no label), Houses, Play', async ({ page }) => {
     await page.goto('/');
+    const order = ['Explore', 'Add', 'Grimoire', 'Houses', 'Play'];
+    const xs: number[] = [];
+    for (const name of order) {
+      const tab = page.getByRole('tab', { name, exact: true });
+      await expect(tab).toBeVisible();
+      xs.push((await tab.boundingBox())!.x);
+    }
+    expect([...xs].sort((a, b) => a - b)).toEqual(xs);
+    // The centre Grimoire button carries no visible label.
+    expect((await page.getByRole('tab', { name: 'Grimoire', exact: true }).innerText()).trim()).toBe('');
+    await expect(page.getByRole('tab', { name: 'Grimoire', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Home', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Me', exact: true })).toHaveCount(0);
     await page.getByRole('tab', { name: 'Explore', exact: true }).click();
     await expect(page.getByText('Communities for you')).toBeVisible();
     await page.getByRole('tab', { name: 'Play', exact: true }).click();
     await expect(page.getByText('Hidden cover')).toBeVisible();
-    await page.getByRole('tab', { name: 'Me', exact: true }).click();
+    await page.getByRole('tab', { name: 'Grimoire', exact: true }).click();
     await expect(page.getByText('Test Reader').first()).toBeVisible();
+    await expect(page.getByText('One Hundred Years of Solitude').first()).toBeVisible();
   });
 
-  test('the + button opens the log sheet', async ({ page }) => {
+  test('Add opens the add sheet', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Inscribe: add a book' }).click();
+    await page.getByRole('tab', { name: 'Add', exact: true }).click();
     await expect(page.getByText('Photograph your shelf')).toBeVisible();
     await expect(page.getByText('Scan a barcode')).toBeVisible();
   });

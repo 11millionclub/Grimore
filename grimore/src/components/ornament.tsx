@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
+import { FitText } from '@/components/fit-text';
 import { Text } from '@/components/ui';
 import { GILT, useTheme } from '@/theme';
 
@@ -71,9 +72,11 @@ export function GildedTabs<T extends string>({ value, onChange, options }: { val
         const on = o.value === value;
         return (
           <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={{ flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <Text numberOfLines={1} style={{ fontFamily: on ? fonts.serifBold : fonts.serif, fontSize: !w || w < 460 ? 16 : 19, color: on ? colors.ink : colors.muted }}>
-              {o.label}
-            </Text>
+            <View style={{ alignSelf: 'stretch', paddingHorizontal: 3 }}>
+              <FitText lines={1} max={!w || w < 460 ? 16 : 19} min={11} align="center" color={on ? colors.ink : colors.muted} style={{ fontFamily: on ? fonts.serifBold : fonts.serif }}>
+                {o.label}
+              </FitText>
+            </View>
             {on ? <View style={{ position: 'absolute', bottom: -8, width: 9, height: 9, transform: [{ rotate: '45deg' }], backgroundColor: colors.gold, borderWidth: 1, borderColor: colors.surface2 }} /> : null}
           </Pressable>
         );

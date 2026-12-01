@@ -12,17 +12,18 @@ test.describe('@mock My Grimore library, wheel and reading sessions', () => {
 
   test('the Grimore tab is the library: books on the shelves, a caption on hold, rooms behind the name', async ({ page }) => {
     await page.goto('/grimore');
-    const spine = page.getByRole('button', { name: /^Blindness/ });
+    // The hub stays mounted under the bookshelf screen, so only the visible copy counts.
+    const spine = page.getByTestId('bookshelf').getByRole('button', { name: /^Blindness/ });
     await expect(spine).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start reading session' })).toBeVisible();
     // Holding (hovering on the web) a book shows its label.
     await spine.hover();
-    await expect(page.getByText('José Saramago')).toBeVisible();
+    await expect(page.getByTestId('bookshelf').getByText('José Saramago')).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/g-room.png` });
     await page.mouse.move(5, 5);
-    // The room name opens the room picker; with paywalls on, other rooms are locked.
-    await page.getByRole('button', { name: /Classic Library\. Change library/ }).click();
-    await page.getByRole('button', { name: /Palace Library, locked/ }).click();
+    // The room picker (rooms are not named on the shelves); with paywalls on, premium rooms are locked.
+    await page.getByRole('button', { name: /Change library/ }).click();
+    await page.getByRole('button', { name: /Steampunk, locked/ }).click();
     await expect(page.getByText('Unlock with 900 points')).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/g-locked.png` });
     await page.getByText('Not now').click();
@@ -30,9 +31,10 @@ test.describe('@mock My Grimore library, wheel and reading sessions', () => {
     await expect(page).toHaveURL(/\/book\/b3/);
   });
 
-  test('your profile points to the library tab', async ({ page }) => {
-    await page.goto('/me');
-    await page.getByRole('button', { name: 'Open your library' }).click();
+  test('the Grimoire hub shows your shelf and opens the full bookshelf', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('hub-shelf')).toBeVisible();
+    await page.getByRole('button', { name: 'Open your bookshelf' }).click();
     await expect(page).toHaveURL(/\/grimore/);
   });
 
@@ -103,13 +105,13 @@ for (const vp of [
 
     test('the Grimore tab shows covers on the shelves and books on display', async ({ page }) => {
       await page.goto('/grimore');
-      await expect(page.getByRole('button', { name: /on display/ }).first()).toBeVisible();
-      await expect(page.getByRole('button', { name: /^The Ashen Crown, The Ember Throne/ })).toBeVisible();
+      await expect(page.getByTestId('bookshelf').getByRole('button', { name: /on display/ }).first()).toBeVisible();
+      await expect(page.getByTestId('bookshelf').getByRole('button', { name: /^The Ashen Crown, The Ember Throne/ })).toBeVisible();
       if (shots) await page.screenshot({ path: `${shots}/v-${vp.name}-me.png`, fullPage: false });
-      await page.getByRole('button', { name: /^The Ashen Crown/ }).hover();
+      await page.getByTestId('bookshelf').getByRole('button', { name: /^The Ashen Crown/ }).hover();
       await page.waitForTimeout(300);
       if (shots) await page.screenshot({ path: `${shots}/v-${vp.name}-me-caption.png` });
-      await page.getByRole('button', { name: /^The Ashen Crown/ }).click();
+      await page.getByTestId('bookshelf').getByRole('button', { name: /^The Ashen Crown/ }).click();
       await expect(page).toHaveURL(/\/book\/x0/);
     });
 

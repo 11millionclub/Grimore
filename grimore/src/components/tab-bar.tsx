@@ -5,26 +5,26 @@ import type { ComponentType } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BookBookmarkIcon, BooksIcon, CompassIcon, ShieldIcon, FeatherIcon, PuzzlePieceIcon, UserCircleIcon, type IconProps } from '@/components/icons';
+import { BookOpenIcon, BooksIcon, CompassIcon, PuzzlePieceIcon, ShieldIcon, type IconProps } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
 import { layout, spacing, useTheme } from '@/theme';
 
 const TABS: Record<string, { label: string; Icon: ComponentType<IconProps> }> = {
-  index: { label: 'Home', Icon: BooksIcon },
   explore: { label: 'Explore', Icon: CompassIcon },
-  grimore: { label: 'Grimore', Icon: BookBookmarkIcon },
-  log: { label: 'Inscribe', Icon: FeatherIcon },
+  // A row of books with the last one leaning: the add flow.
+  log: { label: 'Add', Icon: BooksIcon },
+  // The Grimoire hub: an open book in the central seal, no label.
+  index: { label: 'Grimoire', Icon: BookOpenIcon },
   houses: { label: 'Houses', Icon: ShieldIcon },
   play: { label: 'Play', Icon: PuzzlePieceIcon },
-  me: { label: 'Me', Icon: UserCircleIcon },
 };
 
 const SEAL = 52;
 
 /**
- * Floating walnut bar with a gilt edge, like the plaque on a bookcase. The
- * gold seal in the middle (Inscribe) adds a book: it is an action, not a
- * page, so it opens a sheet instead of switching tabs.
+ * One bar for every theme: same size, order, icons and labels; a theme only
+ * recolours it. The seal in the middle opens the Grimoire hub (the bookshelf
+ * screen counts as part of it). Add is an action: it opens the add sheet.
  */
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
@@ -57,15 +57,16 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         {state.routes.map((route, index) => {
           const meta = TABS[route.name];
           if (!meta) return null;
-          const focused = state.index === index;
+          const here = state.routes[state.index]?.name;
+          const focused = state.index === index || (route.name === 'index' && (here === 'grimore' || here === 'me'));
           const tap = () => {
             if (Platform.OS !== 'web') void Haptics.selectionAsync();
             if (route.name === 'log') return router.push('/add');
-            if (!focused) navigateToTab(route.key);
+            if (state.index !== index) navigateToTab(route.key);
           };
-          if (route.name === 'log')
+          if (route.name === 'index')
             return (
-              <Press key={route.key} onPress={tap} accessibilityRole="button" accessibilityLabel="Inscribe: add a book" hitSlop={8} style={{ width: 58, alignItems: 'center' }}>
+              <Press key={route.key} onPress={tap} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel="Grimoire" hitSlop={8} style={{ width: 58, alignItems: 'center' }}>
                 <View
                   style={{
                     width: SEAL,
@@ -84,7 +85,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
                   }}
                 >
                   <View style={{ position: 'absolute', top: 3, left: 3, right: 3, bottom: 3, borderRadius: SEAL / 2, borderWidth: 1, borderColor: bar.sealIcon, opacity: 0.55 }} />
-                  <FeatherIcon size={23} weight="fill" color={bar.sealIcon} />
+                  <BookOpenIcon size={25} weight={focused ? 'fill' : 'regular'} color={bar.sealIcon} />
                 </View>
               </Press>
             );

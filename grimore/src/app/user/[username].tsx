@@ -83,7 +83,7 @@ export default function UserProfile() {
   const scene = useScene(corner.data?.library);
   if (profile.isLoading) return <Screen title="" back large={false}><Skeleton height={320} rounded={0} /></Screen>;
   if (!p) return <Screen title="Reader" back><EmptyState title="Reader not found" /></Screen>;
-  if (p.id === me) return <Redirect href="/me" />;
+  if (p.id === me) return <Redirect href="/" />;
   const c = corner.data;
   const look = c ? { theme: c.theme, frame: c.frame, shelf: c.shelf, name_style: c.name_style, pack: c.pack, banner_url: c.community_banner?.banner_url ?? null } : DEFAULT_LOOK;
   const canSee = !p.is_private || state.data === 'following';

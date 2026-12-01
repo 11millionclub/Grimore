@@ -18,7 +18,7 @@ async function signIn(page: Page) {
     await page.getByLabel('Password').fill(password);
     await page.getByRole('button', { name: 'Sign in' }).click();
   }
-  await expect(page.getByRole('tab', { name: 'Home', exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('tab', { name: 'Grimoire', exact: true })).toBeVisible({ timeout: 30_000 });
 }
 
 test.describe('@live real backend', () => {
@@ -30,7 +30,7 @@ test.describe('@live real backend', () => {
     for (const [tab, text] of [
       ['Explore', 'Your reader profile'],
       ['Play', 'New games in'],
-      ['Me', 'Corner'],
+      ['Grimoire', 'Activity'],
     ] as const) {
       await page.getByRole('tab', { name: tab, exact: true }).click();
       await expect(page.getByText(text).first()).toBeVisible();

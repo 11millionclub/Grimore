@@ -6,7 +6,7 @@ import { ScrollView, TextInput, View } from 'react-native';
 import { CommunityCover, PriorityMark, openBook, openCommunity } from '@/components/books';
 import { type CornerLook } from '@/components/corner';
 import { Ring } from '@/components/feed';
-import { EnterGrimoreCard, LibraryPanel } from '@/components/library-panel';
+import { LibraryPanel } from '@/components/library-panel';
 import {
   BooksIcon,
   ChatTeardropTextIcon,
@@ -349,7 +349,8 @@ export function CornerBlocks({ userId, look, widgets, status, song, preview, lib
 
   return (
     <View style={{ gap: spacing.xxl, paddingTop: spacing.sm }}>
-      {preview ? null : isMe ? <EnterGrimoreCard scene={library} /> : <LibraryPanel userId={userId} scene={library} />}
+      {/* Your own shelf is in the Grimoire hub, above these blocks. */}
+      {preview || isMe ? null : <LibraryPanel userId={userId} scene={library} />}
       {widgets.map((w) => {
         const node = blocks[w as Widget];
         return node ? <View key={w}>{node}</View> : null;

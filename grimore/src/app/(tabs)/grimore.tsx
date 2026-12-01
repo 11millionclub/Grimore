@@ -42,7 +42,7 @@ function Grimore() {
   const insetBottom = layout.tabBarHeight + Math.max(insets.bottom, spacing.md) + 84;
 
   return (
-    <View style={{ flex: 1, backgroundColor: GILT.black }} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+    <View testID="bookshelf" style={{ flex: 1, backgroundColor: GILT.black }} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       {size.width ? (
         <LibraryRoom
           scene={lib.shown}

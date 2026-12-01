@@ -170,7 +170,7 @@ export default function Settings() {
 
       <Group title="Reading">
         <Row icon={icon(TrophyIcon)} label="Yearly goal" value={goal.data?.target ? `${goal.data.target} books` : 'Not set'} onPress={() => router.push('/goals')} right={chevron} />
-        <Row icon={icon(BooksIcon)} label="Shelves" onPress={() => router.push('/me')} right={chevron} />
+        <Row icon={icon(BooksIcon)} label="Shelves" onPress={() => router.navigate('/')} right={chevron} />
         <Row icon={icon(DownloadSimpleIcon)} label="Import library" value="Kindle, Kobo, Goodreads" onPress={() => router.push('/import')} right={chevron} last />
       </Group>
 

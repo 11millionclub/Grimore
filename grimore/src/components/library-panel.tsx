@@ -187,6 +187,23 @@ export function LibraryPanel({ userId, scene: saved }: { userId: string; scene?:
   );
 }
 
+/**
+ * Your shelf in the Grimoire hub: the bookcase with your books (same geometry
+ * in every room), and the way into the full-screen bookshelf.
+ */
+export function MyShelfPreview({ userId, scene: saved }: { userId: string; scene?: string | null }) {
+  const lib = useLibrary(userId, true, saved);
+  const { colors } = useTheme();
+  return (
+    <View testID="hub-shelf" style={{ gap: spacing.sm, width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: spacing.lg }}>
+      <LibraryRoom scene={lib.current} books={lib.books} empty="Add books and they will stand here." />
+      <Btn variant="secondary" full icon={<CaretRightIcon size={16} color={colors.ink} />} onPress={() => router.navigate('/grimore')} accessibilityLabel="Open your bookshelf">
+        Open your bookshelf
+      </Btn>
+    </View>
+  );
+}
+
 /** On your own profile: the way into your library, which has its own tab. */
 export function EnterGrimoreCard({ scene }: { scene?: string | null }) {
   const { fonts } = useTheme();

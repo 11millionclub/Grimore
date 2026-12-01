@@ -86,10 +86,10 @@ test.describe('@mock responsive layout', () => {
     const before = { font: await heading.evaluate((e) => getComputedStyle(e).fontFamily) };
     const bodyBg = () => heading.evaluate((e) => getComputedStyle(e).color);
     const bgBefore = await bodyBg();
-    await page.getByTestId('theme-scifi').click();
+    await page.getByTestId('theme-scifi-light').click();
     await expect.poll(() => heading.evaluate((e) => getComputedStyle(e).fontFamily)).not.toBe(before.font);
-    await expect.poll(() => heading.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('SpaceGrotesk');
-    await page.getByText('Dark', { exact: true }).click();
+    await expect.poll(() => heading.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('Inter');
+    await page.getByTestId('theme-scifi-dark').click();
     await expect.poll(bodyBg).not.toBe(bgBefore);
   });
 
