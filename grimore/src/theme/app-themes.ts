@@ -79,6 +79,8 @@ export type Genre = {
   palettes: Record<Scheme, Palette>;
   /** The library environment suggested with this theme (its id in library-room). */
   library: string;
+  /** Names of the two theme frames (accent, metallic). */
+  frames: [string, string];
 };
 
 /** The bar keeps one silhouette and icon set everywhere; a theme only recolours it. */
@@ -95,57 +97,57 @@ const one = (p: Spec) => {
 /** The catalogue, with the specification's starter colour tokens (section 5). */
 export const GENRES: Genre[] = [
   {
-    id: 'minimalist', name: 'Minimalist', names: { light: 'Minimalist Light', dark: 'Minimalist Dark' }, blurb: 'Clean, airy and quiet', tier: 'free', variants: ['light', 'dark'], fonts: GENRE_FONTS.minimalist.fonts, library: 'minimalist',
+    id: 'minimalist', name: 'Minimalist', names: { light: 'Minimalist Light', dark: 'Minimalist Dark' }, blurb: 'Clean, airy and quiet', tier: 'free', variants: ['light', 'dark'], fonts: GENRE_FONTS.minimalist.fonts, library: 'minimalist', frames: ['Forest green', 'Graphite'],
     palettes: both(
       { bg: '#F4F0E7', surface: '#FBFAF6', muted: '#E8E4DA', ink: '#26352D', secondary: '#68736A', accent: '#315A45', accentSoft: '#C8D2C2', border: '#D9D5CA', metallic: '#8C6D2F' },
       { bg: '#171A18', surface: '#222724', muted: '#2D342F', ink: '#F0F0E9', secondary: '#AEB8AE', accent: '#78977D', accentSoft: '#35483B', border: '#414A43', metallic: '#B89A5E' },
     ),
   },
   {
-    id: 'fantasy', name: 'Fantasy', names: { light: 'Fantasy Light', dark: 'Fantasy Dark' }, blurb: 'Enchanted, arcane, a little magical', tier: 'free', variants: ['light', 'dark'], fonts: GENRE_FONTS.fantasy.fonts, library: 'fantasy',
+    id: 'fantasy', name: 'Fantasy', names: { light: 'Fantasy Light', dark: 'Fantasy Dark' }, blurb: 'Enchanted, arcane, a little magical', tier: 'free', variants: ['light', 'dark'], fonts: GENRE_FONTS.fantasy.fonts, library: 'fantasy', frames: ['Amethyst', 'Silver'],
     palettes: both(
       { bg: '#F3EBDD', surface: '#FBF7EF', muted: '#E7DDCF', ink: '#30263B', secondary: '#766A78', accent: '#72518C', accentSoft: '#D8C8E4', border: '#D8C9B6', metallic: '#C5A66A' },
       { bg: '#17111F', surface: '#24192E', muted: '#30233B', ink: '#F1EAF4', secondary: '#BDB0C6', accent: '#9B72C0', accentSoft: '#49345E', border: '#51415F', metallic: '#AEB5C4' },
     ),
   },
   {
-    id: 'cottagecore', name: 'Cottagecore', names: { light: 'Cottagecore Light', dark: 'Cottagecore Dark' }, blurb: 'Moss, timber and lantern light', tier: 'free', variants: ['light', 'dark'], fonts: GENRE_FONTS.cottagecore.fonts, library: 'cottagecore',
+    id: 'cottagecore', name: 'Cottagecore', names: { light: 'Cottagecore Light', dark: 'Cottagecore Dark' }, blurb: 'Moss, timber and lantern light', tier: 'free', variants: ['light', 'dark'], fonts: GENRE_FONTS.cottagecore.fonts, library: 'cottagecore', frames: ['Moss green', 'Warm bronze'],
     palettes: both(
       { bg: '#E8E6D8', surface: '#F4F0E4', muted: '#D8DCCB', ink: '#2D3528', secondary: '#6E7564', accent: '#586B43', accentSoft: '#C4CDAF', border: '#C8C5B4', metallic: '#765238' },
       { bg: '#25271F', surface: '#303328', muted: '#3B4032', ink: '#F0E9D8', secondary: '#B9B29E', accent: '#91A16B', accentSoft: '#46523A', border: '#555644', metallic: '#8B6545' },
     ),
   },
   {
-    id: 'scifi', name: 'Sci-Fi', names: { light: 'Sci-Fi Light', dark: 'Sci-Fi Dark' }, blurb: 'Clean surfaces, turquoise light', tier: 'premium', variants: ['light', 'dark'], fonts: GENRE_FONTS.scifi.fonts, library: 'scifi',
+    id: 'scifi', name: 'Sci-Fi', names: { light: 'Sci-Fi Light', dark: 'Sci-Fi Dark' }, blurb: 'Clean surfaces, turquoise light', tier: 'premium', variants: ['light', 'dark'], fonts: GENRE_FONTS.scifi.fonts, library: 'scifi', frames: ['Turquoise', 'Electric cyan'],
     palettes: both(
       { bg: '#EEF5F4', surface: '#FAFDFC', muted: '#DDEBE9', ink: '#172D32', secondary: '#5E7478', accent: '#18A9B5', accentSoft: '#B9E8E7', border: '#C5D9D8', metallic: '#24444B' },
       { bg: '#10191E', surface: '#17262D', muted: '#20343B', ink: '#EAF7F6', secondary: '#9BB7B9', accent: '#20C5D0', accentSoft: '#174B53', border: '#31545A', metallic: '#20C5D0' },
     ),
   },
   {
-    id: 'academia', name: 'Academia', names: { light: 'Light Academia', dark: 'Dark Academia' }, blurb: 'Parchment, ink and antique brass', tier: 'premium', variants: ['light', 'dark'], fonts: GENRE_FONTS.academia.fonts, library: 'fantasy',
+    id: 'academia', name: 'Academia', names: { light: 'Light Academia', dark: 'Dark Academia' }, blurb: 'Parchment, ink and antique brass', tier: 'premium', variants: ['light', 'dark'], fonts: GENRE_FONTS.academia.fonts, library: 'fantasy', frames: ['Brown leather', 'Antique brass'],
     palettes: both(
       { bg: '#F1E8D6', surface: '#FBF6EA', muted: '#E5D8C2', ink: '#34291F', secondary: '#766B5B', accent: '#7C5737', accentSoft: '#D7C29A', border: '#D7C7AE', metallic: '#9A7440' },
       { bg: '#211D19', surface: '#2D2721', muted: '#393128', ink: '#F0E6D4', secondary: '#B7A990', accent: '#A7834F', accentSoft: '#55432D', border: '#514536', metallic: '#A7834F' },
     ),
   },
   {
-    id: 'gothic', name: 'Romantic Gothic', names: { light: 'Romantic Gothic Light', dark: 'Romantic Gothic Dark' }, blurb: 'Stone pillars, roses and candlelight', tier: 'premium', variants: ['light', 'dark'], fonts: GENRE_FONTS.gothic.fonts, library: 'gothic',
+    id: 'gothic', name: 'Romantic Gothic', names: { light: 'Romantic Gothic Light', dark: 'Romantic Gothic Dark' }, blurb: 'Stone pillars, roses and candlelight', tier: 'premium', variants: ['light', 'dark'], fonts: GENRE_FONTS.gothic.fonts, library: 'gothic', frames: ['Dark rose', 'Deep burgundy'],
     palettes: both(
       { bg: '#F0E6E0', surface: '#FAF5F1', muted: '#E4D6D0', ink: '#38252A', secondary: '#806D70', accent: '#98515E', accentSoft: '#D8B5B8', border: '#D6C3BC', metallic: '#B49A75' },
       { bg: '#1D1218', surface: '#2A1921', muted: '#39232D', ink: '#F2E8E7', secondary: '#C0AEB0', accent: '#76283E', accentSoft: '#4A2633', border: '#593542', metallic: '#B99A75' },
     ),
   },
   {
-    id: 'steampunk', name: 'Steampunk', names: { dark: 'Steampunk' }, blurb: 'Brass, copper and old leather', tier: 'premium', variants: ['dark'], fonts: GENRE_FONTS.steampunk.fonts, library: 'steampunk',
+    id: 'steampunk', name: 'Steampunk', names: { dark: 'Steampunk' }, blurb: 'Brass, copper and old leather', tier: 'premium', variants: ['dark'], fonts: GENRE_FONTS.steampunk.fonts, library: 'steampunk', frames: ['Copper', 'Brass'],
     palettes: one({ bg: '#241C16', surface: '#33271D', muted: '#443426', ink: '#F1E3CF', secondary: '#BDA98E', accent: '#B7793E', accentSoft: '#70502F', border: '#71563A', metallic: '#C49A55' }),
   },
   {
-    id: 'coastal', name: 'Coastal', names: { light: 'Coastal' }, blurb: 'Sea mist, teal and weathered timber', tier: 'premium', variants: ['light'], fonts: GENRE_FONTS.coastal.fonts, library: 'coastal',
+    id: 'coastal', name: 'Coastal', names: { light: 'Coastal' }, blurb: 'Sea mist, teal and weathered timber', tier: 'premium', variants: ['light'], fonts: GENRE_FONTS.coastal.fonts, library: 'coastal', frames: ['Ocean teal', 'Navy'],
     palettes: one({ bg: '#E9F0ED', surface: '#F7F5EE', muted: '#D9E5E1', ink: '#18333A', secondary: '#61777A', accent: '#286C78', accentSoft: '#B5D2D1', border: '#C6D5D0', metallic: '#203D56' }),
   },
   {
-    id: 'dystopian', name: 'Dystopian', names: { dark: 'Dystopian' }, blurb: 'Concrete, rust and returning green', tier: 'premium', variants: ['dark'], fonts: GENRE_FONTS.dystopian.fonts, library: 'dystopian',
+    id: 'dystopian', name: 'Dystopian', names: { dark: 'Dystopian' }, blurb: 'Concrete, rust and returning green', tier: 'premium', variants: ['dark'], fonts: GENRE_FONTS.dystopian.fonts, library: 'dystopian', frames: ['Rust', 'Overgrown olive'],
     palettes: one({ bg: '#242522', surface: '#30312C', muted: '#3B3D36', ink: '#E9E4D6', secondary: '#B0AA98', accent: '#A66B42', accentSoft: '#59634A', border: '#55564B', metallic: '#C18B4E' }),
   },
 ];

@@ -77,6 +77,8 @@ test.describe('@mock signed-in app', () => {
     await expect(gold).toHaveAttribute('aria-selected', 'true');
     await gold.click();
     await expect(gold).not.toHaveAttribute('aria-selected', 'true');
+    // Black, White and Gold in every theme, plus two in the theme's own colours.
+    for (const name of ['Black', 'White', 'Gold']) await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
     // Banner themes, stickers and the House tab are gone.
     await expect(page.getByText('Theme', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Name and stickers')).toHaveCount(0);

@@ -5,7 +5,8 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 
 import { CaretRightIcon, CheckIcon, CoinsIcon, LockSimpleIcon } from '@/components/icons';
-import { FREE_SCENES, LibraryRoom, SCENE_IDS, SCENES, toScene, type LibraryScene, type ShelfBook } from '@/components/library-room';
+import { FREE_SCENES, LibraryRoom, SCENE_IDS, SCENES, type LibraryScene, type ShelfBook } from '@/components/library-room';
+import { sceneFor } from '@/components/library-scenes';
 import { Btn, Chip, Press, Text, toast } from '@/components/ui';
 import { usePaywalls } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
@@ -13,7 +14,7 @@ import { qk } from '@/lib/query-client';
 import { getPurchases, saveCorner } from '@/services/corner';
 import { myItems } from '@/services/houses';
 import { listWholeLibrary, type LibraryEntry } from '@/services/library';
-import { GILT, genre, radius, spacing, useTheme } from '@/theme';
+import { GILT, radius, spacing, useTheme } from '@/theme';
 import { inFilter, LIBRARY_FILTERS, type LibraryFilter } from '@/utils/library-filter';
 
 export { inFilter, LIBRARY_FILTERS, type LibraryFilter } from '@/utils/library-filter';
@@ -22,20 +23,7 @@ const toShelf = (e: LibraryEntry): ShelfBook => ({ id: e.book.id, title: e.book.
 
 export const isScene = (v: string | null | undefined): v is LibraryScene => !!v && v in SCENES;
 
-/**
- * The library to show: the one the reader picked, or, until they pick one,
- * the environment that matches their app theme. Library and app theme are
- * separate choices: changing theme never overwrites a library they chose.
- * ("classic" was everyone's default before there was a choice, so it counts
- * as not chosen.)
- */
-export function sceneFor(saved: string | null | undefined, themeGenre: string): LibraryScene {
-  if (saved && saved !== 'classic') {
-    const s = toScene(saved);
-    if (s) return s;
-  }
-  return (toScene(genre(themeGenre).library) ?? 'fantasy') as LibraryScene;
-}
+export { sceneFor };
 export function useScene(saved: string | null | undefined): LibraryScene {
   const { genre: g } = useTheme();
   return sceneFor(saved, g);

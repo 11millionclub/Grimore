@@ -5,7 +5,7 @@ import { ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DEFAULT_LOOK, FRAMES, FramedAvatar, NAME_STYLES, Plank, SHELVES, StyledName, type CornerLook } from '@/components/corner';
+import { DEFAULT_LOOK, FRAME_CHOICES, FRAMES, FramedAvatar, frameName, NAME_STYLES, Plank, SHELVES, StyledName, type CornerLook } from '@/components/corner';
 import { CaretRightIcon, CheckIcon, CrownSimpleIcon, MusicNotesIcon, PencilSimpleIcon } from '@/components/icons';
 import { Btn, Press, Text, toast } from '@/components/ui';
 import { useCorner, useMyHouse, useMyId, useMyProfile, usePaywalls, useShop } from '@/hooks/queries';
@@ -15,7 +15,7 @@ import { toAppError } from '@/lib/errors';
 import { qk } from '@/lib/query-client';
 import { ALL_WIDGETS, saveCorner, WIDGETS, type CornerItem, type Widget } from '@/services/corner';
 import { money } from '@/utils/money';
-import { radius, spacing, useTheme } from '@/theme';
+import { genre, radius, spacing, useTheme } from '@/theme';
 
 type Tab = 'blocks' | 'frames' | 'shelf' | 'name';
 type Draft = CornerLook & { widgets: string[]; status_text: string; song: string; community_banner_id: string | null };
@@ -26,7 +26,7 @@ const KIND_FIELD: Record<string, keyof CornerLook> = { frame: 'frame', shelf: 's
 type EditField = 'frame' | 'shelf' | 'name_style';
 
 export default function EditCorner() {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, genre: themeId } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const me = useMyId()!;
@@ -101,6 +101,9 @@ export default function EditCorner() {
       </Text>
     </Press>
   );
+  // Black, White and Gold in every theme, plus two frames in the active theme's colours.
+  const themeFrames = genre(themeId).frames;
+  const frameItems: CornerItem[] = FRAME_CHOICES.map((f, i) => ({ key: `frame:${f}`, kind: 'frame', name: frameName(f, themeFrames), price_cents: null, sort_order: i }) as CornerItem);
   const active = (it: CornerItem) => !!KIND_FIELD[it.kind] && d[KIND_FIELD[it.kind]] === it.key.split(':')[1];
   const name = profile.data?.display_name ?? profile.data?.username ?? 'You';
 
@@ -171,8 +174,8 @@ export default function EditCorner() {
           <View>
           {resetRow('frame')}
           <Grid>
-            {kindItems('frame').map((it) => (
-              <ShopTile key={it.key} item={it} owned={isOwned(it)} active={active(it)} onPress={() => pick(it)}>
+            {frameItems.map((it) => (
+              <ShopTile key={it.key} item={it} owned active={active(it) || (it.key === 'frame:theme-a' && d.frame === 'ember')} onPress={() => pick(it)}>
                 <View style={{ height: 92, borderRadius: radius.tile, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
                   {FRAMES[it.key.split(':')[1]] ? <FramedAvatar frame={it.key.split(':')[1]} uri={profile.data?.avatar_url} name={name} size={44} /> : null}
                 </View>

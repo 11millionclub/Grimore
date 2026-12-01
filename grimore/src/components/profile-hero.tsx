@@ -15,7 +15,7 @@ import { SocialLinks } from '@/components/social-links';
 import { Press, Text } from '@/components/ui';
 import type { Profile } from '@/services/profile';
 import { readerMarks } from '@/services/houses';
-import { layout, spacing, useTheme } from '@/theme';
+import { layout, rgba as withAlpha, spacing, useTheme } from '@/theme';
 import { fmt } from '@/utils/dates';
 
 const BANNER = 210;
@@ -66,7 +66,8 @@ export function ProfileHero({
       <View style={{ height: BANNER, overflow: 'hidden' }}>
         {/* Community banners are no longer worn here: the reader's library room is the header. */}
         <Image source={SCENES[scene].image} style={{ position: 'absolute', inset: 0 }} contentFit="cover" contentPosition="top" accessibilityIgnoresInvertColors />
-        <LinearGradient colors={['rgba(16,13,11,0.15)', 'rgba(16,13,11,0.35)', colors.bg]} locations={[0, 0.55, 1]} style={{ position: 'absolute', inset: 0 }} />
+        {/* The banner follows the app theme: the library room, washed with the theme's accent, fading into its page colour. */}
+        <LinearGradient colors={[withAlpha(colors.accent, 0.28), withAlpha(colors.bg, 0.35), colors.bg]} locations={[0, 0.55, 1]} style={{ position: 'absolute', inset: 0 }} />
         {/* Top-right corner of the banner, just under the transparent app bar. */}
         <View style={{ position: 'absolute', right: spacing.md, top: insets.top + layout.navBarHeight + spacing.xs, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>{actions}</View>
       </View>
