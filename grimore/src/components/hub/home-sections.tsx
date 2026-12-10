@@ -8,14 +8,15 @@ import { HouseWelcomeCard } from '@/components/house-welcome';
 import { ArrowRightIcon, BookOpenIcon, FireIcon } from '@/components/icons';
 import { Avatar, Btn, Cover, EmptyState, Press, Progress, SectionHead, Skeleton, Stagger, Text } from '@/components/ui';
 import { useMyId, useReadingGoal, useShelf, useStreak, useTodayGames } from '@/hooks/queries';
-import { getLeaderboard } from '@/services/games';
+import { GameGlyph } from '@/components/game-glyph';
+import { gameMeta, getLeaderboard } from '@/services/games';
 import { getFeed } from '@/services/social';
 import { progressOf } from '@/services/library';
 import { radius, spacing, useTheme } from '@/theme';
 
 /**
  * The reading part of the Grimoire hub (what was the Home tab): current reads,
- * the year's goal, the streak and today's Hangman.
+ * the year's goal, the streak and today's game (Hangman, then the next one open).
  */
 export function ReadingSections() {
   const { colors, fonts } = useTheme();
@@ -24,7 +25,10 @@ export function ReadingSections() {
   const goal = useReadingGoal(me);
   const streak = useStreak();
   const games = useTodayGames();
-  const hangman = games.data?.find((g) => g.game === 'hangman');
+  // Today's Hangman until it is played, then the next game still open (Memory comes next).
+  const open = (g: { attempt: { status: string } | null }) => !g.attempt || g.attempt.status === 'in_progress';
+  const first = games.data?.find((g) => g.game === 'hangman');
+  const hangman = first && !open(first) ? (games.data?.find(open) ?? first) : first;
   const board = useQuery({ queryKey: ['board', hangman?.id], queryFn: () => getLeaderboard(hangman!.id), enabled: !!hangman });
   const leader = board.data?.find((r) => !r.is_me);
   const [rowWidth, setRowWidth] = useState(0);
@@ -133,10 +137,18 @@ export function ReadingSections() {
         <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.md }}>
           <Press onPress={() => router.push({ pathname: '/game/[id]', params: { id: hangman.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md, paddingRight: spacing.base }}>
             <View style={{ width: 48, height: 48, borderRadius: radius.tile, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontFamily: fonts.monoBold, fontSize: 15 }}>{(hangman.view.mask ?? '___').replace(/\s/g, '').slice(0, 3)}</Text>
+              {hangman.game === 'hangman' ? (
+                <Text style={{ fontFamily: fonts.monoBold, fontSize: 15 }}>{(hangman.view.mask ?? '___').replace(/\s/g, '').slice(0, 3)}</Text>
+              ) : (
+                <View style={{ transform: [{ scale: 0.5 }] }}>
+                  <GameGlyph id={hangman.game} />
+                </View>
+              )}
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text variant="bodyStrong">Hangman #{hangman.number}</Text>
+              <Text variant="bodyStrong">
+                {gameMeta(hangman.game).name} #{hangman.number}
+              </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 {leader ? <Avatar uri={leader.avatar_url} name={leader.display_name} size={16} /> : null}
                 <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -144,7 +156,9 @@ export function ReadingSections() {
                     ? `Solved in ${Math.floor((hangman.attempt.time_seconds ?? 0) / 60)}:${String((hangman.attempt.time_seconds ?? 0) % 60).padStart(2, '0')}`
                     : leader
                       ? `${(leader.display_name ?? leader.username).split(' ')[0]} solved it in ${Math.floor(leader.time_seconds / 60)}:${String(leader.time_seconds % 60).padStart(2, '0')}`
-                      : 'Today’s title is waiting'}
+                      : hangman.game === 'hangman'
+                        ? 'Today’s title is waiting'
+                        : gameMeta(hangman.game).desc}
                 </Text>
               </View>
             </View>

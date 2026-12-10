@@ -1,37 +1,27 @@
 import { unwrap } from '@/lib/errors';
+import { t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
+import type { MemoryFace } from '@/utils/memory';
 
-export type GameId = 'hangman' | 'cover' | 'clues' | 'timeline';
+export type GameId = 'hangman' | 'memory' | 'cover' | 'clues' | 'timeline';
 
-export const GAMES: { id: GameId; name: string; desc: string; rules: string[] }[] = [
-  {
-    id: 'hangman',
-    name: 'Hangman',
-    desc: 'One title a day. Six candles.',
-    rules: ['Guess the title letter by letter.', 'Each wrong letter puts out a candle and adds 10 s.', 'You can ask for one letter, also for 10 s.'],
-  },
-  {
-    id: 'cover',
-    name: 'Hidden cover',
-    desc: 'The cover sharpens with every miss.',
-    rules: ['The cover starts blurred and zoomed in.', 'Each wrong guess reveals more and adds 10 s.', 'You have four misses.'],
-  },
-  {
-    id: 'clues',
-    name: 'Clues',
-    desc: 'Five clues. The sooner, the better.',
-    rules: ['You start with one clue.', 'Each extra clue or wrong guess adds 10 s.', 'Type the title and pick it from the list.'],
-  },
-  {
-    id: 'timeline',
-    name: 'Timeline',
-    desc: 'Put five books in order of publication.',
-    rules: ['Order the books from oldest to newest.', 'The ones in the right place lock.', 'Each wrong check adds 10 s.'],
-  },
-];
-export const gameMeta = (id: GameId) => GAMES.find((g) => g.id === id)!;
+/** Today's daily games, in Play order. 'cover' (Hidden cover) is retired but past days stay readable. */
+export const DAILY_GAMES: GameId[] = ['hangman', 'memory', 'clues', 'timeline'];
 
-export type BookCard = { id: string; title: string; authors: string[]; cover_url?: string | null; first_published_year?: number | null };
+type Meta = { id: GameId; name: string; desc: string; rules: string[] };
+const meta = (id: GameId): Meta => ({
+  id,
+  name: t(`games.${id}.name`),
+  desc: t(`games.${id}.desc`),
+  rules: t(`games.${id}.rules`, { returnObjects: true }) as unknown as string[],
+});
+/** Name, description and rules of each game (current language). */
+export const GAMES: Meta[] = (['hangman', 'memory', 'cover', 'clues', 'timeline'] as GameId[]).map(meta);
+export const gameMeta = (id: GameId) => GAMES.find((g) => g.id === id) ?? meta(id);
+
+export type BookCard = { id: string; title: string; authors: string[]; cover_url?: string | null; first_published_year?: number | null; titles?: Record<string, string> };
+
+export type MemoryCard = { index: number; face: MemoryFace };
 
 export type GameState = {
   id: string;
@@ -48,6 +38,17 @@ export type GameState = {
     options?: BookCard[];
     total_clues?: number;
     books?: BookCard[];
+    /** Clues: the day's public candidate list (the answer is one of them, never marked). */
+    candidates?: BookCard[];
+    /** Memory */
+    pairs?: number;
+    cols?: number;
+    pair_type?: 'cover_title' | 'cover_cover';
+    covers?: string[];
+    mismatch_free?: number;
+    mismatch_penalty?: number;
+    hint_penalty?: number;
+    time_cap?: number;
   };
   attempt: {
     status: 'in_progress' | 'won' | 'lost';
@@ -70,8 +71,19 @@ export type GameState = {
     clues?: string[];
     locked?: (string | null)[];
     last?: boolean[] | null;
+    clues_i18n?: Record<string, string[]>;
+    /** Memory: only cards this reader has already seen. */
+    cards?: number;
+    open?: MemoryCard | null;
+    found?: MemoryCard[];
+    hint?: MemoryCard[];
+    moves?: number;
+    mismatches?: number;
+    found_after?: number[];
   };
-  solution: { title?: string; book?: BookCard; order?: BookCard[] } | null;
+  solution: { title?: string; book?: BookCard; order?: BookCard[]; books?: BookCard[] } | null;
+  /** Memory: the card just turned (memory_flip only). */
+  flip?: { index: number; face: MemoryFace; matched: boolean | null; pair: [number, number] | null };
 };
 
 export type BoardRow = {
@@ -108,6 +120,10 @@ export async function guessClues(id: string, bookId: string): Promise<GameState>
 }
 export async function submitTimeline(id: string, order: string[]): Promise<GameState> {
   return unwrap(await supabase.rpc('timeline_submit', { p_challenge: id, p_order: order })) as unknown as GameState;
+}
+/** Turn one Memory card. `null` only checks the clock (ends a game past its time cap). */
+export async function memoryFlip(id: string, index: number | null): Promise<GameState> {
+  return unwrap(await supabase.rpc('memory_flip', { p_challenge: id, p_index: index as number })) as unknown as GameState;
 }
 export async function takeHint(id: string): Promise<GameState> {
   return unwrap(await supabase.rpc('game_hint', { p_challenge: id })) as unknown as GameState;

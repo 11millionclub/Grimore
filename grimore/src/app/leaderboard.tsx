@@ -7,7 +7,7 @@ import Animated, { FadeInUp } from 'react-native-reanimated';
 import { Board } from '@/components/board';
 import { Avatar, Press, Screen, Text } from '@/components/ui';
 import { useTodayGames } from '@/hooks/queries';
-import { GAMES, getLeaderboard, getWeeklyLeaderboard, mmss, type GameId } from '@/services/games';
+import { DAILY_GAMES, gameMeta, getLeaderboard, getWeeklyLeaderboard, mmss, type GameId } from '@/services/games';
 import { radius, spacing, useTheme } from '@/theme';
 
 export default function Leaderboard() {
@@ -20,10 +20,12 @@ export default function Leaderboard() {
   const week = useQuery({ queryKey: ['board', 'week'], queryFn: getWeeklyLeaderboard, enabled: g === 'week' });
   const rows = (g === 'week' ? week.data : daily.data) ?? [];
   const podium = [1, 0, 2].filter((i) => rows[i]);
+  // Tabs follow today's games (Hidden cover only shows on a day that still has it).
+  const tabs: GameId[] = today.data?.length ? today.data.map((x) => x.game) : DAILY_GAMES;
   return (
     <Screen title="Leaderboard" back refreshing={daily.isRefetching || week.isRefetching} onRefresh={() => (g === 'week' ? week.refetch() : daily.refetch())}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.sm }}>
-        {[...GAMES.map((x) => ({ id: x.id as GameId | 'week', name: x.name })), { id: 'week' as const, name: 'This week' }].map((x) => (
+        {[...tabs.map((id) => ({ id: id as GameId | 'week', name: gameMeta(id).name })), { id: 'week' as const, name: 'This week' }].map((x) => (
           <Press key={x.id} onPress={() => setG(x.id)} style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.full, justifyContent: 'center', backgroundColor: g === x.id ? colors.ink : colors.surface2 }}>
             <Text variant="small" style={{ fontFamily: fonts.semibold }} color={g === x.id ? colors.bg : colors.ink}>
               {x.name}

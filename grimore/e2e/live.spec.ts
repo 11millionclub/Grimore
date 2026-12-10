@@ -40,7 +40,9 @@ test.describe('@live real backend', () => {
   test('today’s four games are published', async ({ page }) => {
     await signIn(page);
     await page.getByRole('tab', { name: 'Play', exact: true }).click();
-    for (const name of ['Hangman', 'Hidden cover', 'Clues', 'Timeline']) await expect(page.getByText(name).first()).toBeVisible();
+    for (const name of ['Hangman', 'Clues', 'Timeline']) await expect(page.getByText(name).first()).toBeVisible();
+    // Memory replaces Hidden cover from the UTC day after migration 0052; the day it is applied still has Hidden cover.
+    await expect(page.getByText(/^(Memory|Hidden cover)$/).first()).toBeVisible();
   });
 
   test('search finds a catalogue book', async ({ page }) => {

@@ -46,12 +46,16 @@ export function memoryCardSize(width: number, height: number, cols = 4, rows = 4
   return { width: w, height: Math.floor((w * 3) / 2), gridWidth: w * cols + gap * (cols - 1) };
 }
 
+export type CardLabelStrings = { faceDown: string; cover: string; title: string; matched: string };
+const EN_LABELS: CardLabelStrings = { faceDown: 'Card {{n}}, face down', cover: 'Card {{n}}, {{title}} cover', title: 'Card {{n}}, title {{title}}', matched: '{{label}}, matched' };
+const fill = (tpl: string, v: Record<string, string>) => tpl.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
+
 /** Accessible name of a card: "Card 5, face down" / "Card 5, Dune cover" / "Card 5, title Dune". */
-export function cardLabel(index: number, face: Pick<MemoryFace, 'kind'> | null | undefined, title?: string, found = false) {
-  const n = `Card ${index + 1}`;
-  if (!face) return `${n}, face down`;
-  const what = face.kind === 'cover' ? `${title ?? ''} cover`.trim() : `title ${title ?? ''}`.trim();
-  return `${n}, ${what}${found ? ', matched' : ''}`;
+export function cardLabel(index: number, face: Pick<MemoryFace, 'kind'> | null | undefined, title?: string, found = false, strings: CardLabelStrings = EN_LABELS) {
+  const n = String(index + 1);
+  if (!face) return fill(strings.faceDown, { n });
+  const label = fill(face.kind === 'cover' ? strings.cover : strings.title, { n, title: title ?? '' }).replace(/\s+/g, ' ').trim();
+  return found ? fill(strings.matched, { label }) : label;
 }
 
 /**
@@ -64,7 +68,7 @@ export function pairCosts(foundAfter: readonly number[]) {
 
 /** One square per pair, in the order found: no positions, so no spoilers. */
 export function memorySquares(foundAfter: readonly number[], pairs = 8) {
-  const squares = pairCosts(foundAfter).map((c) => (c === 0 ? '🟩' : c <= 2 ? '🟨' : '🟧'));
+  const squares: string[] = pairCosts(foundAfter).map((c) => (c === 0 ? '🟩' : c <= 2 ? '🟨' : '🟧'));
   while (squares.length < pairs) squares.push('⬛');
   const half = Math.ceil(pairs / 2);
   return `${squares.slice(0, half).join('')}\n${squares.slice(half).join('')}`;

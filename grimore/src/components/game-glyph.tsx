@@ -28,6 +28,25 @@ export function GameGlyph({ id, onAccent, cover }: { id: GameId; onAccent?: bool
         {cover ? <Image source={{ uri: cover }} blurRadius={COVER_BLUR[0]} style={{ width: '100%', height: '100%', transform: [{ scale: COVER_ZOOM[0] }] }} /> : null}
       </View>
     );
+  if (id === 'memory')
+    return (
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {[0, 1, 2, 3].map((i) => (
+          <View
+            key={i}
+            style={{
+              width: 18,
+              height: 27,
+              borderRadius: 3,
+              backgroundColor: i === 1 ? (onAccent ? 'rgba(0,0,0,0.18)' : colors.surface3) : onAccent ? 'rgba(0,0,0,0.1)' : colors.accentSoft,
+              borderWidth: 1,
+              borderColor: i === 1 ? 'transparent' : colors.accent,
+              transform: [{ rotate: `${[-6, 0, 4, -2][i]}deg` }],
+            }}
+          />
+        ))}
+      </View>
+    );
   if (id === 'clues')
     return (
       <View style={{ flexDirection: 'row', gap: 4 }}>

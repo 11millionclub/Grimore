@@ -63,30 +63,143 @@ const entries: Entry[] = BOOKS.map((b, i) => ({
   book: b,
 }));
 
-const games = [
-  {
-    id: 'g1',
-    game: 'hangman',
-    number: 4,
+/** Memory: 8 books, each as a cover card and a title card. Layout = book index per card. */
+const MEM_BOOKS = ['Dune', 'Beloved', 'Blindness', 'Mrs Dalloway', 'Things Fall Apart', 'Rebecca', 'Kindred', 'Middlemarch'].map((title, i) => ({
+  id: `m${i}`,
+  title,
+  authors: ['Fixture Author'],
+  cover_url: `https://covers.test/m${i}.svg`,
+  titles: title === 'Dune' ? { pt: 'Duna' } : {},
+}));
+export const MEM_LAYOUT = [0, 5, 2, 7, 1, 4, 6, 3, 3, 6, 4, 1, 7, 2, 5, 0];
+const memKind = (i: number) => (MEM_LAYOUT.indexOf(MEM_LAYOUT[i]) === i ? 'cover' : 'title');
+const memFace = (i: number) => {
+  const b = MEM_BOOKS[MEM_LAYOUT[i]];
+  return memKind(i) === 'cover' ? { kind: 'cover', title: b.title, titles: b.titles, authors: b.authors, cover_url: b.cover_url } : { kind: 'title', title: b.title, titles: b.titles, authors: b.authors };
+};
+const mem = { open: null as number | null, found: [] as number[], moves: 0, mismatches: 0, foundAfter: [] as number[], hint: [] as number[], status: null as null | 'in_progress' | 'won' | 'lost', startedAt: '' };
+function resetMemory() {
+  Object.assign(mem, { open: null, found: [], moves: 0, mismatches: 0, foundAfter: [], hint: [], status: null, startedAt: '' });
+}
+function memoryGame() {
+  const done = mem.status === 'won' || mem.status === 'lost';
+  const elapsed = mem.startedAt ? Math.max(1, Math.round((Date.now() - Date.parse(mem.startedAt)) / 1000)) : 0;
+  return {
+    id: 'g2',
+    game: 'memory',
+    number: 1,
     challenge_date: today,
-    payload: { mask: 'The ____ of the ____', max_misses: 6, year: 1980, genre: 'Mystery & Crime' },
-    attempt: null,
-    view: { mask: 'The ____ of the ____', guessed: [], misses: 0, hinted: false },
-    solution: null,
-  },
-  { id: 'g2', game: 'cover', number: 4, challenge_date: today, payload: { cover_url: 'https://covers.openlibrary.org/b/id/1-L.jpg', max_errors: 4, options: BOOKS.map(card) }, attempt: null, view: { wrong: [], removed: [], level: 0 }, solution: null },
-  {
+    payload: { pairs: 8, cols: 4, pair_type: 'cover_title', covers: MEM_BOOKS.map((b) => b.cover_url).sort(), mismatch_free: 8, mismatch_penalty: 2, hint_penalty: 10, time_cap: 600 },
+    attempt: mem.status
+      ? { status: mem.status, started_at: mem.startedAt, completed_at: done ? new Date().toISOString() : null, penalty_seconds: Math.max(0, mem.mismatches - 8) * 2 + mem.hint.length * 5, time_seconds: done ? elapsed : null, misses: mem.mismatches, hints_used: mem.hint.length ? 1 : 0, xp_awarded: done ? 15 : 0 }
+      : null,
+    view: {
+      cards: 16,
+      open: mem.open === null ? null : { index: mem.open, face: memFace(mem.open) },
+      found: mem.found.map((i) => ({ index: i, face: memFace(i) })),
+      hint: mem.hint.map((i) => ({ index: i, face: memFace(i) })),
+      moves: mem.moves,
+      mismatches: mem.mismatches,
+      found_after: mem.foundAfter,
+    },
+    solution: done ? { books: MEM_BOOKS.map((b) => ({ ...b })) } : null,
+  };
+}
+function memoryFlip(index: number | null) {
+  if (!mem.status) mem.status = 'in_progress';
+  if (mem.status !== 'in_progress' || index === null) return memoryGame();
+  if (index < 0 || index > 15) return { error: { code: '22023', message: 'invalid_index' } };
+  if (mem.found.includes(index)) return { error: { code: '22023', message: 'already_found' } };
+  if (mem.open === index) return { ...memoryGame(), flip: { index, face: memFace(index), matched: null, pair: null } };
+  if (mem.open === null) {
+    mem.open = index;
+    return { ...memoryGame(), flip: { index, face: memFace(index), matched: null, pair: null } };
+  }
+  const first = mem.open;
+  const matched = MEM_LAYOUT[first] === MEM_LAYOUT[index];
+  mem.open = null;
+  mem.moves += 1;
+  if (matched) {
+    mem.found.push(first, index);
+    mem.foundAfter.push(mem.mismatches);
+    if (mem.found.length === 16) mem.status = 'won';
+  } else mem.mismatches += 1;
+  return { ...memoryGame(), flip: { index, face: memFace(index), matched, pair: [first, index] } };
+}
+
+/** Clues: 56 candidates; the answer is The Name of the Rose, also known as O Nome da Rosa. */
+const ROSE = { id: 'c-rose', title: 'The Name of the Rose', authors: ['Umberto Eco'], cover_url: null, titles: { pt: 'O Nome da Rosa', es: 'El nombre de la rosa' } };
+const CANDIDATES = [
+  ...BOOKS.map((b) => ({ ...card(b), titles: {} as Record<string, string> })),
+  ...Array.from({ length: 49 }, (_, i) => ({ id: `c${i}`, title: `Fixture Novel ${i + 1}`, authors: [`Writer ${i + 1}`], cover_url: null, titles: {} as Record<string, string> })),
+];
+CANDIDATES.splice(23, 0, ROSE);
+const clues = { status: null as null | 'in_progress' | 'won' | 'lost', misses: [] as string[], shown: 1 };
+const CLUES = ['Published in the early 1980s', 'A historical mystery novel', 'Set in a remote Italian abbey in 1327', 'A Franciscan friar investigates a series of deaths', 'The killer guards a lost book by Aristotle'];
+function cluesGame() {
+  const done = clues.status === 'won' || clues.status === 'lost';
+  return {
     id: 'g3',
     game: 'clues',
     number: 4,
     challenge_date: today,
-    payload: { total_clues: 5, max_misses: 5 },
-    attempt: { status: 'won', started_at: today, completed_at: today, penalty_seconds: 10, time_seconds: 58, misses: 1, hints_used: 0, xp_awarded: 15 },
-    view: { clues: ['Published in 1945', 'A political allegory written as a fable'], misses: [] },
-    solution: { book: card(BOOKS[1]) },
-  },
-  { id: 'g4', game: 'timeline', number: 4, challenge_date: today, payload: { books: BOOKS.slice(0, 5).map(card) }, attempt: null, view: { locked: [null, null, null, null, null], last: null }, solution: null },
-];
+    payload: { total_clues: 5, max_misses: 5, candidates: CANDIDATES },
+    attempt: clues.status ? { status: clues.status, started_at: new Date(now).toISOString(), completed_at: done ? new Date().toISOString() : null, penalty_seconds: clues.misses.length * 10, time_seconds: done ? 58 : null, misses: clues.misses.length, hints_used: 0, xp_awarded: done ? 15 : 0 } : null,
+    view: { clues: CLUES.slice(0, done ? 5 : clues.shown), clues_i18n: {}, misses: clues.misses.map((id) => CANDIDATES.find((c) => c.id === id)) },
+    solution: done ? { book: ROSE } : null,
+  };
+}
+function cluesGuess(book: string) {
+  if (!clues.status) clues.status = 'in_progress';
+  if (clues.status !== 'in_progress') return cluesGame();
+  if (!CANDIDATES.some((c) => c.id === book)) return { error: { code: '22023', message: 'invalid_option' } };
+  if (book === ROSE.id) clues.status = 'won';
+  else if (!clues.misses.includes(book)) {
+    clues.misses.push(book);
+    clues.shown = Math.min(5, clues.shown + 1);
+    if (clues.misses.length >= 5) clues.status = 'lost';
+  }
+  return cluesGame();
+}
+
+const hangman = {
+  id: 'g1',
+  game: 'hangman',
+  number: 4,
+  challenge_date: today,
+  payload: { mask: 'The ____ of the ____', max_misses: 6, year: 1980, genre: 'Mystery & Crime' },
+  attempt: null,
+  view: { mask: 'The ____ of the ____', guessed: [], misses: 0, hinted: false },
+  solution: null,
+};
+const timeline = { id: 'g4', game: 'timeline', number: 4, challenge_date: today, payload: { books: BOOKS.slice(0, 5).map(card) }, attempt: null, view: { locked: [null, null, null, null, null], last: null }, solution: null };
+/** A past Hidden cover day, still readable. */
+const oldCover = { id: 'g0', game: 'cover', number: 4, challenge_date: '2026-12-01', payload: { cover_url: 'https://covers.openlibrary.org/b/id/1-L.jpg', max_errors: 4, options: BOOKS.map(card) }, attempt: null, view: { wrong: [], removed: [], level: 0 }, solution: null };
+const todayGames = () => [hangman, memoryGame(), cluesGame(), timeline];
+const gameById = (id: string) => [...todayGames(), oldCover].find((g) => g.id === id) ?? hangman;
+
+/** Stateful game RPCs (they need the request body). */
+function gameRpc(path: string, raw: string | null): { status: number; body: unknown } | null {
+  if (!['rpc/get_game_state', 'rpc/start_game', 'rpc/memory_flip', 'rpc/clues_guess', 'rpc/game_hint'].includes(path)) return null;
+  const body = (raw ? JSON.parse(raw) : {}) as { p_challenge?: string; p_index?: number | null; p_book?: string };
+  const id = body.p_challenge ?? 'g1';
+  let out: unknown;
+  if (path === 'rpc/memory_flip') out = memoryFlip(body.p_index ?? null);
+  else if (path === 'rpc/clues_guess') out = cluesGuess(body.p_book ?? '');
+  else if (path === 'rpc/start_game') {
+    if (id === 'g2' && !mem.status) Object.assign(mem, { status: 'in_progress', startedAt: new Date().toISOString() });
+    if (id === 'g3' && !clues.status) clues.status = 'in_progress';
+    out = gameById(id);
+  } else if (path === 'rpc/game_hint' && id === 'g2') {
+    if (!mem.hint.length && mem.status === 'in_progress') {
+      const b = [0, 1, 2, 3, 4, 5, 6, 7].find((k) => !mem.found.includes(MEM_LAYOUT.indexOf(k)))!;
+      mem.hint = MEM_LAYOUT.map((x, i) => (x === b ? i : -1)).filter((i) => i >= 0);
+    }
+    out = memoryGame();
+  } else out = gameById(id);
+  const err = (out as { error?: { code: string; message: string } }).error;
+  return err ? { status: 400, body: { code: err.code, message: err.message, details: null, hint: null } } : { status: 200, body: out };
+}
 
 const community = {
   id: 'cm1',
@@ -199,10 +312,7 @@ function rows(path: string, q: URLSearchParams, single: boolean, opts: MockOptio
   const status = (q.get('status') ?? '').replace('eq.', '');
   switch (path) {
     case 'rpc/get_today_games':
-      return games;
-    case 'rpc/get_game_state':
-    case 'rpc/start_game':
-      return games[0];
+      return todayGames();
     case 'rpc/get_reading_streak':
       return { current: 6, longest: 12, today_pages: 24, daily_goal: 30, week: [] };
     case 'rpc/get_game_leaderboard':
@@ -386,6 +496,8 @@ const initial = JSON.stringify(entries);
 function resetLibrary() {
   entries.splice(0, entries.length, ...(JSON.parse(initial) as Entry[]));
   writes.length = 0;
+  resetMemory();
+  Object.assign(clues, { status: null, misses: [], shown: 1 });
 }
 
 /** Writes the app made, for assertions. */
@@ -456,6 +568,10 @@ function writeUserBooks(method: string, path: string, q: URLSearchParams, raw: s
 /** Sign the browser in as the fixture reader and answer every Supabase call. */
 export async function useMockBackend(page: Page, opts: MockOptions = {}) {
   resetLibrary();
+  await page.route(/covers\.test\/m\d\.svg/, (route) => {
+    const id = new URL(route.request().url()).pathname.slice(1).replace('.svg', '');
+    return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: coverSvg(id, MEM_BOOKS.find((b) => b.id === id)?.title ?? id) });
+  });
   if (opts.covers) {
     for (const e of entries) e.book = { ...e.book, cover_url: `https://covers.test/${e.book.id}.svg` };
     EXTRA.forEach(([title, author], i) => {
@@ -486,6 +602,8 @@ export async function useMockBackend(page: Page, opts: MockOptions = {}) {
     const path = url.pathname.replace('/rest/v1/', '');
     const single = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
     if (req.method() === 'HEAD') return route.fulfill({ status: 200, body: '', headers: { 'content-range': '*/3', 'access-control-expose-headers': 'Content-Range' } });
+    const game = gameRpc(path, req.postData());
+    if (game) return route.fulfill({ status: game.status, contentType: 'application/json', body: JSON.stringify(game.body) });
     const write = writeUserBooks(req.method(), path, url.searchParams, req.postData());
     if (write) return route.fulfill({ status: write.status, contentType: 'application/json', body: JSON.stringify(write.body) });
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '0-0/3' }, body: JSON.stringify(rows(path, url.searchParams, single, opts)) });

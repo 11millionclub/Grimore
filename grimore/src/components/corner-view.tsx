@@ -20,8 +20,7 @@ import {
   StarIcon,
   TrophyIcon,
   UsersThreeIcon,
-  type IconProps,
-} from '@/components/icons';
+  type IconProps, CardsIcon } from '@/components/icons';
 import { Avatar, Cover, Press, Progress, SectionHead, Text, toast } from '@/components/ui';
 import { useAchievements, useFavoriteBooks, useMyId, useReadingGoal, useReadingStats, useShelf, useShelfCount, useStreak } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
@@ -40,6 +39,7 @@ const BADGE_ICON: Record<string, ComponentType<IconProps>> = {
   feather: FeatherIcon,
   flame: FireIcon,
   hourglass: TrophyIcon,
+  cards: CardsIcon,
   users: UsersThreeIcon,
 };
 export const badgeIcon = (name: string) => BADGE_ICON[name] ?? MedalIcon;

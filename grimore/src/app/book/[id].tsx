@@ -14,6 +14,7 @@ import { ShelfPicker } from '@/components/shelf-picker';
 import { BookOpenTextIcon, BookmarkSimpleIcon, BooksIcon, CaretDownIcon, CaretRightIcon, StackIcon, CheckIcon, PencilSimpleLineIcon, ShareNetworkIcon, StarIcon, PepperIcon } from '@/components/icons';
 import { Avatar, Btn, Cover, ErrorState, IconBtn, Press, Progress, Screen, SectionHead, Skeleton, Stars, Text, toast, shareText } from '@/components/ui';
 import { useMyId } from '@/hooks/queries';
+import { useLocalTitles, useTitlePicker } from '@/hooks/use-local-titles';
 import { toAppError } from '@/lib/errors';
 import { refreshLibrary } from '@/lib/query-client';
 import { friendsWithBook, getBook } from '@/services/catalogue';
@@ -31,6 +32,9 @@ export default function BookScreen() {
   const me = useMyId()!;
   const qc = useQueryClient();
   const book = useQuery({ queryKey: ['book', id], queryFn: () => getBook(id) });
+  // The title the reader knows ("O Nome da Rosa"), with the original underneath when it differs.
+  const pickTitle = useTitlePicker();
+  const localTitles = useLocalTitles(id ? [id] : []);
   const entry = useQuery({ queryKey: ['library', 'entry', id], queryFn: () => getEntry(me, id) });
   const reviews = useQuery({ queryKey: ['book', id, 'reviews'], queryFn: () => getBookReviews(id, me) });
   const friends = useQuery({ queryKey: ['book', id, 'friends'], queryFn: () => friendsWithBook(me, id) });
@@ -63,6 +67,7 @@ export default function BookScreen() {
     );
   }
   const b = book.data;
+  const shownTitle = b ? pickTitle(b.title, localTitles.data?.[b.id]) : undefined;
   const e = entry.data;
   const total = e?.book.page_count_estimate ?? b?.page_count_estimate ?? null;
   const reading = e?.status === 'reading';
@@ -81,14 +86,19 @@ export default function BookScreen() {
       <View style={{ alignItems: 'center', paddingHorizontal: spacing.xxl, paddingBottom: spacing.xl }}>
         {b ? (
           <Animated.View entering={FadeInDown.springify().damping(14)}>
-            <Cover uri={b.cover_url} title={b.title} author={b.authorsLine} width={150} />
+            <Cover uri={b.cover_url} title={shownTitle ?? b.title} author={b.authorsLine} width={150} />
           </Animated.View>
         ) : (
           <Skeleton width={150} height={225} rounded={4} />
         )}
         <Text accessibilityRole="header" align="center" style={{ fontFamily: fonts.display, fontSize: 32, lineHeight: 35, marginTop: spacing.xl }}>
-          {b?.title ?? ' '}
+          {shownTitle ?? ' '}
         </Text>
+        {b && shownTitle !== b.title ? (
+          <Text variant="small" tone="muted" align="center" style={{ marginTop: 2 }}>
+            {b.title}
+          </Text>
+        ) : null}
         <Text variant="body" tone="muted" align="center" style={{ marginTop: 4 }}>
           {b?.authorsLine ? (
             <Text variant="body" style={{ fontFamily: fonts.medium, textDecorationLine: 'underline', textDecorationColor: colors.lineStrong }} onPress={() => router.push({ pathname: '/author/[name]', params: { name: b.authorsLine.split(',')[0] } })}>
@@ -131,7 +141,7 @@ export default function BookScreen() {
 
   return (
     <Screen
-      title={b?.title}
+      title={shownTitle}
       large={false}
       back
       hero={hero}
