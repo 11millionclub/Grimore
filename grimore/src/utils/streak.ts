@@ -27,16 +27,17 @@ export function streakAtRisk(state: StreakState, today: string): boolean {
   return state.current > 0 && state.lastActive !== null && daysBetween(state.lastActive, today) === 1;
 }
 
-export type DailyGame = 'hangman' | 'cover' | 'clues' | 'timeline';
-export const DAILY_GAMES: readonly DailyGame[] = ['hangman', 'cover', 'clues', 'timeline'];
+/** 'cover' (Hidden cover) was replaced by 'memory'; days that had it still count. */
+export type DailyGame = 'hangman' | 'memory' | 'cover' | 'clues' | 'timeline';
+export const DAILY_GAMES: readonly DailyGame[] = ['hangman', 'memory', 'clues', 'timeline'];
 
 export function xpForGame(_game: DailyGame): number {
   return 15;
 }
 
-/** XP for a day given the completed games (each game once, +15 when all four are done). */
+/** XP for a day given the completed games (each game once, +15 when all four of the day are done). */
 export function xpForDay(completed: readonly DailyGame[]): number {
   const unique = Array.from(new Set(completed));
   const base = unique.reduce((sum, g) => sum + xpForGame(g), 0);
-  return base + (unique.length === DAILY_GAMES.length ? 15 : 0);
+  return base + (unique.length >= DAILY_GAMES.length ? 15 : 0);
 }

@@ -55,7 +55,9 @@ describe('XP', () => {
 
   it('adds the Perfect Day bonus only when all four are completed', () => {
     expect(xpForDay(['hangman'])).toBe(15);
-    expect(xpForDay(['hangman', 'cover', 'clues'])).toBe(45);
+    expect(xpForDay(['hangman', 'memory', 'clues'])).toBe(45);
+    expect(xpForDay(['hangman', 'memory', 'clues', 'timeline'])).toBe(75);
+    // A day that still had Hidden cover counts the same.
     expect(xpForDay(['hangman', 'cover', 'clues', 'timeline'])).toBe(75);
   });
 

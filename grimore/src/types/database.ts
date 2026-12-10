@@ -268,6 +268,38 @@ export type Database = {
           },
         ]
       }
+      book_titles: {
+        Row: {
+          book_id: string
+          lang: string
+          source: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          book_id: string
+          lang: string
+          source: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          book_id?: string
+          lang?: string
+          source?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_titles_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       book_identifiers: {
         Row: {
           book_id: string
@@ -3047,6 +3079,10 @@ export type Database = {
         Args: { p_conversation: string }
         Returns: undefined
       }
+      memory_flip: {
+        Args: { p_challenge: string; p_index: number }
+        Returns: Json
+      }
       open_conversation: { Args: { p_other: string }; Returns: string }
       quiz_answer: {
         Args: { p_challenge: string; p_index: number }
@@ -3094,6 +3130,7 @@ export type Database = {
         | "cover"
         | "clues"
         | "timeline"
+        | "memory"
       identifier_type:
         | "isbn_10"
         | "isbn_13"
@@ -3274,6 +3311,7 @@ export const Constants = {
         "cover",
         "clues",
         "timeline",
+        "memory",
       ],
       identifier_type: [
         "isbn_10",

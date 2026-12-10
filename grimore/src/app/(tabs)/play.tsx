@@ -6,14 +6,14 @@ import { View } from 'react-native';
 
 import { Board } from '@/components/board';
 import { HouseCupCard, PointsLink } from '@/components/house-cup-card';
-import { CheckCircleIcon, DetectiveIcon, ImageSquareIcon, ListNumbersIcon, SkullIcon, TextAaIcon, type IconProps } from '@/components/icons';
+import { CardsIcon, CheckCircleIcon, DetectiveIcon, ImageSquareIcon, ListNumbersIcon, SkullIcon, TextAaIcon, type IconProps } from '@/components/icons';
 import { Press, Screen, SectionHead, Segmented, Skeleton, Stagger, Text } from '@/components/ui';
 import { useMyId, useTodayGames } from '@/hooks/queries';
 import { gameMeta, getGameStreak, getLeaderboard, mmss, type GameId, type GameState } from '@/services/games';
 import { radius, spacing, useTheme } from '@/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 
-const GAME_ICONS: Record<GameId, React.ComponentType<IconProps>> = { hangman: TextAaIcon, cover: ImageSquareIcon, clues: DetectiveIcon, timeline: ListNumbersIcon };
+const GAME_ICONS: Record<GameId, React.ComponentType<IconProps>> = { hangman: TextAaIcon, memory: CardsIcon, cover: ImageSquareIcon, clues: DetectiveIcon, timeline: ListNumbersIcon };
 
 const openGame = (g: GameState) => router.push({ pathname: '/game/[id]', params: { id: g.id } });
 

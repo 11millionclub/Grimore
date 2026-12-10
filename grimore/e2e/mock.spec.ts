@@ -35,7 +35,7 @@ test.describe('@mock signed-in app', () => {
     await page.getByRole('tab', { name: 'Explore', exact: true }).click();
     await expect(page.getByText('Communities for you')).toBeVisible();
     await page.getByRole('tab', { name: 'Play', exact: true }).click();
-    await expect(page.getByText('Hidden cover')).toBeVisible();
+    await expect(page.getByText('Memory', { exact: true }).first()).toBeVisible();
     await page.getByRole('tab', { name: 'Grimoire', exact: true }).click();
     await expect(page.getByText('Test Reader').first()).toBeVisible();
     await expect(page.getByText('One Hundred Years of Solitude').first()).toBeVisible();

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
@@ -9,10 +10,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CluesGame } from '@/components/games/clues';
 import { CoverGame } from '@/components/games/cover';
 import { Hangman } from '@/components/games/hangman';
+import { MemoryGame } from '@/components/games/memory';
 import { TimelineGame } from '@/components/games/timeline';
 import { GameGlyph } from '@/components/game-glyph';
 import { ArrowRightIcon, ClockIcon, ShareFatIcon, SkullIcon, TimerIcon, TrophyIcon, XIcon } from '@/components/icons';
-import { Avatar, Btn, Cover, ErrorState, IconBtn, Text, toast, shareText as shareSheet } from '@/components/ui';
+import { Avatar, Btn, Cover, ErrorState, IconBtn, Press, Text, toast, shareText as shareSheet } from '@/components/ui';
+import { useTitlePicker } from '@/hooks/use-local-titles';
+import { t } from '@/i18n';
 import { useCountdown } from '@/hooks/use-countdown';
 import { toAppError } from '@/lib/errors';
 import { qk } from '@/lib/query-client';
@@ -25,6 +29,7 @@ import {
   guessCover,
   guessLetter,
   liveSeconds,
+  memoryFlip,
   mmss,
   startGame,
   submitTimeline,
@@ -33,6 +38,7 @@ import {
 } from '@/services/games';
 import { radius, spacing, useTheme } from '@/theme';
 import { shareText } from '@/utils/game-ui';
+import { memoryRules, memoryShareText } from '@/utils/memory';
 
 type Phase = 'intro' | 'count' | 'play';
 
@@ -48,11 +54,19 @@ export default function Game() {
   const [count, setCount] = useState(3);
   const [now, setNow] = useState(() => Date.now());
   const [pulse, setPulse] = useState(0);
+  const [delta, setDelta] = useState(10);
   const lastPenalty = useRef<number | null>(null);
+  const capChecked = useRef(false);
 
   // Resume a game already in progress without the intro.
   const resumed = s?.attempt?.status === 'in_progress';
   const effective: Phase = resumed ? 'play' : phase;
+
+  // Memory: fetch the day's covers while the countdown runs (the payload lists them unordered).
+  const covers = s?.game === 'memory' ? s.payload.covers : undefined;
+  useEffect(() => {
+    if ((phase === 'count' || s?.attempt?.status === 'in_progress') && covers?.length) void Image.prefetch(covers, 'memory-disk').catch(() => {});
+  }, [phase, covers, s?.attempt?.status]);
 
   useEffect(() => {
     if (phase !== 'count') return;
@@ -79,7 +93,11 @@ export default function Game() {
   useEffect(() => {
     const p = s?.attempt?.penalty_seconds ?? null;
     if (p !== null && lastPenalty.current !== null && p > lastPenalty.current) {
-      const t = setTimeout(() => setPulse((x) => x + 1), 0);
+      const added = p - lastPenalty.current;
+      const t = setTimeout(() => {
+        setDelta(added);
+        setPulse((x) => x + 1);
+      }, 0);
       if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       lastPenalty.current = p;
       return () => clearTimeout(t);
@@ -87,21 +105,45 @@ export default function Game() {
     lastPenalty.current = p;
   }, [s?.attempt?.penalty_seconds]);
 
+  const apply = (next: GameState) => {
+    qc.setQueryData(['game', id], next);
+    if (next.attempt && next.attempt.status !== 'in_progress') {
+      if (Platform.OS !== 'web') void Haptics.notificationAsync(next.attempt.status === 'won' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error);
+      void qc.invalidateQueries({ queryKey: qk.today });
+      void qc.invalidateQueries({ queryKey: ['board'] });
+      void qc.invalidateQueries({ queryKey: ['gameStreak'] });
+      // House Cup points are written the moment the game ends: refresh them now.
+      for (const key of ['standings', 'myHousePoints', 'duels', 'wallet', 'topContributors', 'myWeekGames']) void qc.invalidateQueries({ queryKey: [key] });
+    }
+  };
   const act = useMutation({
     mutationFn: (fn: () => Promise<GameState>) => fn(),
-    onSuccess: (next) => {
-      qc.setQueryData(['game', id], next);
-      if (next.attempt && next.attempt.status !== 'in_progress') {
-        if (Platform.OS !== 'web') void Haptics.notificationAsync(next.attempt.status === 'won' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error);
-        void qc.invalidateQueries({ queryKey: qk.today });
-        void qc.invalidateQueries({ queryKey: ['board'] });
-        void qc.invalidateQueries({ queryKey: ['gameStreak'] });
-        // House Cup points are written the moment the game ends: refresh them now.
-        for (const key of ['standings', 'myHousePoints', 'duels', 'wallet', 'topContributors', 'myWeekGames']) void qc.invalidateQueries({ queryKey: [key] });
-      }
-    },
+    onSuccess: apply,
     onError: (e) => toast(toAppError(e).message),
   });
+  /** One Memory card: its own path (one RPC per flip, no global busy state). */
+  const flip = async (index: number | null) => {
+    try {
+      const next = await memoryFlip(id, index);
+      apply(next);
+      return next;
+    } catch (e) {
+      toast(toAppError(e).message);
+      throw e;
+    }
+  };
+
+  // Memory ends at its time cap: let the server close the game when the clock gets there.
+  const cap = s?.game === 'memory' ? memoryRules(s.payload).timeCap : null;
+  const over = cap !== null && s?.attempt?.status === 'in_progress' && liveSeconds(s, now) >= cap;
+  useEffect(() => {
+    if (!over || capChecked.current) return;
+    capChecked.current = true;
+    void memoryFlip(id, null).then(apply, () => {
+      capChecked.current = false;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over, id]);
 
   if (state.isError)
     return (
@@ -136,7 +178,7 @@ export default function Game() {
           {pulse && !finished ? (
             <Animated.View key={`p${pulse}`} entering={FadeInDown.duration(150)} exiting={FadeOut.duration(400)} style={{ position: 'absolute', bottom: -22, right: 8, borderRadius: radius.full, backgroundColor: colors.accent, paddingHorizontal: 8, paddingVertical: 2 }}>
               <Text variant="micro" tone="onAccent" style={{ fontFamily: fonts.bold }}>
-                +10 s
+                +{delta} s
               </Text>
             </Animated.View>
           ) : null}
@@ -147,6 +189,7 @@ export default function Game() {
         {effective === 'play' || finished ? (
           <>
             {s.game === 'hangman' && <Hangman state={s} busy={act.isPending} onGuess={(l) => run(() => guessLetter(id, l))} onHint={() => run(() => takeHint(id))} />}
+            {s.game === 'memory' && <MemoryGame state={s} busy={act.isPending} onFlip={(i) => flip(i)} onHint={() => run(() => takeHint(id))} />}
             {s.game === 'cover' && <CoverGame state={s} busy={act.isPending} onPick={(b) => run(() => guessCover(id, b))} onHint={() => run(() => takeHint(id))} />}
             {s.game === 'clues' && <CluesGame state={s} busy={act.isPending} onGuess={(b) => run(() => guessClues(id, b))} onHint={() => run(() => takeHint(id))} />}
             {s.game === 'timeline' && <TimelineGame state={s} busy={act.isPending} onSubmit={(o) => run(() => submitTimeline(id, o))} onHint={() => run(() => takeHint(id))} />}
@@ -163,7 +206,7 @@ export default function Game() {
               Game #{s.number} · the same for everyone today
             </Text>
             <View style={{ marginTop: spacing.xxl, gap: 14 }}>
-              {meta.rules.map((r, i) => (
+              {(s.game === 'memory' && s.payload.pair_type === 'cover_cover' ? (t('games.memory.rulesCovers', { returnObjects: true }) as unknown as string[]) : meta.rules).map((r, i) => (
                 <View key={r} style={{ flexDirection: 'row', gap: spacing.md }}>
                   <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
                     <Text variant="caption" tone="muted" style={{ fontFamily: fonts.bold }}>
@@ -216,6 +259,13 @@ function Result({ state }: { state: GameState }) {
   const ahead = pos > 0 ? rows[pos - 1] : null;
   const next = (today.data ?? []).find((g) => g.id !== state.id && (!g.attempt || g.attempt.status === 'in_progress'));
   const answer = state.solution?.book ?? null;
+  const pick = useTitlePicker();
+  const memory = state.game === 'memory';
+  const foundAfter = state.view.found_after ?? [];
+  const pairs = memoryRules(state.payload).pairs;
+  const share = memory
+    ? memoryShareText(meta.name, state.number, won, state.attempt?.time_seconds ?? null, state.view.moves ?? 0, foundAfter, pairs)
+    : shareText(meta.name, state.number, won, state.attempt?.time_seconds ?? null, misses);
   return (
     <Animated.View entering={FadeIn.duration(250)} style={{ position: 'absolute', inset: 0, backgroundColor: colors.bg, paddingTop: insets.top + 4, paddingBottom: insets.bottom + spacing.md }}>
       <View style={{ paddingHorizontal: spacing.base }}>
@@ -233,7 +283,7 @@ function Result({ state }: { state: GameState }) {
           <Text variant="body" tone="muted" align="center">
             {won ? (
               <>
-                {tries} {tries === 1 ? 'try' : 'tries'}
+                {memory ? t('games.memory.result', { moves: state.view.moves ?? 0, mismatches: state.view.mismatches ?? 0 }) : `${tries} ${tries === 1 ? 'try' : 'tries'}`}
                 {pos >= 0 ? (
                   <>
                     {' · '}
@@ -248,11 +298,31 @@ function Result({ state }: { state: GameState }) {
               'You are not on today’s leaderboard.'
             )}
           </Text>
+          {memory ? (
+            <Text testID="memory-squares" style={{ marginTop: spacing.lg, fontSize: 20, lineHeight: 26, textAlign: 'center' }}>
+              {share.split('\n').slice(1).join('\n')}
+            </Text>
+          ) : (
           <View style={{ flexDirection: 'row', gap: 4, marginTop: spacing.lg }}>
             {Array.from({ length: Math.max(tries, 1) }).map((_, i) => (
               <Animated.View key={i} entering={ZoomIn.delay(250 + i * 70)} style={{ width: 20, height: 20, borderRadius: 5, backgroundColor: i === tries - 1 && won ? colors.good : colors.accent }} />
             ))}
           </View>
+          )}
+          {memory && state.solution?.books?.length ? (
+            <View style={{ marginTop: spacing.xl, alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md }}>
+              <Text variant="caption" tone="muted">
+                {t('games.memory.books')}
+              </Text>
+              <View style={{ marginTop: spacing.sm, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+                {state.solution.books.map((b) => (
+                  <Press key={b.id} accessibilityLabel={pick(b.title, b.titles)} onPress={() => router.push({ pathname: '/book/[id]', params: { id: b.id } })}>
+                    <Cover uri={b.cover_url} title={pick(b.title, b.titles)} width={34} shadow={false} />
+                  </Press>
+                ))}
+              </View>
+            </View>
+          ) : null}
           {answer ? (
             <View style={{ marginTop: spacing.xl, flexDirection: 'row', alignItems: 'center', gap: spacing.md, alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md }}>
               <Cover uri={answer.cover_url} title={answer.title} width={40} />
@@ -261,7 +331,7 @@ function Result({ state }: { state: GameState }) {
                   Today’s book
                 </Text>
                 <Text variant="bodyStrong" numberOfLines={2}>
-                  {answer.title}
+                  {pick(answer.title, answer.titles)}
                 </Text>
                 <Text variant="small" tone="muted" numberOfLines={1}>
                   {answer.authors.join(', ')}
@@ -317,7 +387,7 @@ function Result({ state }: { state: GameState }) {
           </View>
         )}
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <Btn variant="secondary" size="lg" style={{ flex: 1 }} icon={<ShareFatIcon size={18} color={colors.ink} />} onPress={() => void shareSheet(shareText(meta.name, state.number, won, state.attempt?.time_seconds ?? null, misses))}>
+          <Btn variant="secondary" size="lg" style={{ flex: 1 }} icon={<ShareFatIcon size={18} color={colors.ink} />} onPress={() => void shareSheet(share)}>
             Share
           </Btn>
           <Btn
