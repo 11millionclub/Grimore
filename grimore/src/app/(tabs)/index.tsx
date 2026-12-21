@@ -1,3 +1,4 @@
+import { BookCalendar } from '@/components/book-calendar';
 import { AppActions } from '@/components/app-actions';
 import { UserPosts } from '@/components/user-posts';
 import { router } from 'expo-router';
@@ -21,7 +22,7 @@ import { radius, spacing, useTheme } from '@/theme';
 
 /**
  * The Grimoire hub, the centre of the app (design spec, section 1): who you
- * are, what you are reading, your goal and streak, the Readers Codex, your
+ * are, what you are reading, your goal and streak, the Bookfolio, your
  * shelf, and the profile tabs. It replaces the separate Home and Me tabs.
  */
 export default function Grimoire() {
@@ -30,7 +31,7 @@ export default function Grimoire() {
   const profile = useMyProfile();
   const corner = useCorner(me);
   const counts = useCounts(me);
-  const [tab, setTab] = useState<'activity' | 'corner' | 'posts' | 'stats' | 'shelves'>('activity');
+  const [tab, setTab] = useState<'activity' | 'corner' | 'calendar' | 'posts' | 'stats' | 'shelves'>('activity');
   const c = corner.data;
   const scene = useScene(c?.library);
   const look = c ? { theme: c.theme, frame: c.frame, shelf: c.shelf, name_style: c.name_style, pack: c.pack, banner_url: c.community_banner?.banner_url ?? null } : DEFAULT_LOOK;
@@ -80,6 +81,7 @@ export default function Grimoire() {
           options={[
             { value: 'activity', label: 'Activity' },
             { value: 'corner', label: 'My Grimore' },
+            { value: 'calendar', label: 'Calendar' },
             { value: 'posts', label: 'Reviews' },
             { value: 'stats', label: 'Stats' },
             { value: 'shelves', label: 'Shelves' },
@@ -87,13 +89,13 @@ export default function Grimoire() {
         />
       </View>
       <Animated.View key={tab} entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)}>
-        {tab === 'activity' ? <FollowingFeed /> : tab === 'corner' ? <CornerBlocks userId={me} look={look} widgets={c?.widgets ?? []} status={c?.status_text} song={c?.song} library={c?.library} /> : tab === 'posts' ? <UserPosts userId={me} viewerId={me} /> : tab === 'stats' ? <StatsView userId={me} /> : <ShelvesView userId={me} isMe />}
+        {tab === 'activity' ? <FollowingFeed /> : tab === 'corner' ? <CornerBlocks userId={me} look={look} widgets={c?.widgets ?? []} status={c?.status_text} song={c?.song} library={c?.library} /> : tab === 'calendar' ? <BookCalendar userId={me} /> : tab === 'posts' ? <UserPosts userId={me} viewerId={me} /> : tab === 'stats' ? <StatsView userId={me} /> : <ShelvesView userId={me} isMe />}
       </Animated.View>
     </Screen>
   );
 }
 
-/** The Readers Codex (your reading month and year, told as a story) lives on your profile. */
+/** The Bookfolio (your reading month and year, told as a story) lives on your profile. */
 function ReadersCodexCard() {
   const { colors, fonts } = useTheme();
   const year = new Date().getFullYear();
@@ -107,7 +109,7 @@ function ReadersCodexCard() {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: fonts.display, fontSize: 21 }}>
-            Readers Codex
+            Bookfolio
           </Text>
           <Text variant="small" tone="muted">
             Your reading, told as a story.

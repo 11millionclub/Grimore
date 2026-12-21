@@ -12,7 +12,7 @@ import { ReadingTimeCard } from '@/components/reading-time';
 import { tagLabel } from '@/utils/review-tags';
 import { ShelfPicker } from '@/components/shelf-picker';
 import { BookOpenTextIcon, BookmarkSimpleIcon, BooksIcon, CaretDownIcon, CaretRightIcon, StackIcon, CheckIcon, PencilSimpleLineIcon, ShareNetworkIcon, StarIcon, PepperIcon } from '@/components/icons';
-import { Avatar, Btn, Cover, ErrorState, IconBtn, Press, Progress, Screen, SectionHead, Skeleton, Stars, Text, toast, shareText } from '@/components/ui';
+import { Avatar, Btn, Cover, ErrorState, IconBtn, Press, Progress, Screen, SectionHead, Skeleton, Stars, Text, toast, shareText, StarInput } from '@/components/ui';
 import { useMyId } from '@/hooks/queries';
 import { useLocalTitles, useTitlePicker } from '@/hooks/use-local-titles';
 import { toAppError } from '@/lib/errors';
@@ -23,7 +23,7 @@ import { addToShelf, getEntry, removeEntry, removeFromShelf, saveEntry, entryLab
 import { money } from '@/utils/money';
 import { getBookReviews, getBookTags } from '@/services/social';
 import { radius, spacing, useTheme } from '@/theme';
-import { MAX_SPICE, SPICE_LABELS, SPICE_STEPS, STAR_STEPS } from '@/utils/ratings';
+import { MAX_SPICE, SPICE_LABELS, SPICE_STEPS } from '@/utils/ratings';
 
 export default function BookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -309,19 +309,8 @@ export default function BookScreen() {
             <Text variant="callout" style={{ fontFamily: fonts.medium }}>
               Your rating
             </Text>
-            <View style={{ flexDirection: 'row' }}>
-              {STAR_STEPS.map((i) => (
-                <Press
-                  key={i}
-                  accessibilityLabel={`${i} stars`}
-                  // Rating a book you have not finished files it under Read.
-                  onPress={() => save.mutate({ patch: { rating: i, ...(e?.status === 'read' ? {} : statusPatch('read', e)) }, done: e?.status === 'read' ? undefined : 'Rated and moved to Finished' })}
-                  style={{ padding: 3 }}
-                >
-                  <StarIcon size={22} weight="fill" color={i <= myStars ? colors.gold : colors.surface3} />
-                </Press>
-              ))}
-            </View>
+            {/* Rating a book you have not finished files it under Read. */}
+            <StarInput size={22} gap={0} value={myStars} onChange={(v) => save.mutate({ patch: { rating: v, ...(e?.status === 'read' ? {} : statusPatch('read', e)) }, done: e?.status === 'read' ? undefined : 'Rated and moved to Finished' })} />
           </View>
           <View style={{ height: 1, backgroundColor: colors.line }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>

@@ -50,7 +50,7 @@ test.describe('@mock responsive layout', () => {
   });
 
   for (const width of [320, 390]) {
-    test(`Readers Codex title never breaks a word (${width} px)`, async ({ page }) => {
+    test(`Bookfolio title never breaks a word (${width} px)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 760 });
       await page.goto('/wrapped');
       const title = page.getByTestId('codex-title');
@@ -60,7 +60,7 @@ test.describe('@mock responsive layout', () => {
     });
   }
 
-  test('every Readers Codex slide has a Share button', async ({ page }) => {
+  test('every Bookfolio slide has a Share button', async ({ page }) => {
     await page.goto('/wrapped?period=year');
     const share = page.getByTestId('codex-share');
     const vw = page.viewportSize()!.width;
@@ -87,10 +87,11 @@ test.describe('@mock responsive layout', () => {
     const before = { font: await heading.evaluate((e) => getComputedStyle(e).fontFamily) };
     const bodyBg = () => heading.evaluate((e) => getComputedStyle(e).color);
     const bgBefore = await bodyBg();
-    await page.getByTestId('theme-scifi-light').click();
+    await page.getByTestId('theme-scifi').click();
+    await page.getByRole('tab', { name: 'Light', exact: true }).click();
     await expect.poll(() => heading.evaluate((e) => getComputedStyle(e).fontFamily)).not.toBe(before.font);
     await expect.poll(() => heading.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('Inter');
-    await page.getByTestId('theme-scifi-dark').click();
+    await page.getByRole('tab', { name: 'Dark', exact: true }).click();
     await expect.poll(bodyBg).not.toBe(bgBefore);
   });
 

@@ -63,14 +63,6 @@ export default function Settings() {
     mutationFn: (v: boolean) => updatePreferences(me, { show_spoilers: v }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.preferences }),
   });
-  const setNewsletter = useMutation({
-    mutationFn: (v: boolean) => updatePreferences(me, { newsletter_opt_in: v }),
-    onSuccess: (_d, v) => {
-      void qc.invalidateQueries({ queryKey: qk.preferences });
-      toast(v ? 'Subscribed to the newsletter' : 'Unsubscribed from the newsletter');
-    },
-    onError: (e) => toast(toAppError(e).message),
-  });
   const deleteAccount = async () => {
     if (!(await confirmAction('Delete your account?', 'Your library, reviews, posts, messages, points, Grimore items and communities you host are deleted for good. This cannot be undone.', 'Continue'))) return;
     if (!(await confirmAction('Are you absolutely sure?', 'Your account and everything in it will be gone forever.', 'Delete forever'))) return;
@@ -190,7 +182,7 @@ export default function Settings() {
       </Group>
 
       <Group title="Newsletter">
-        <Row icon={icon(EnvelopeSimpleIcon)} label="Grimore newsletter" value="News, reading picks and events by email" right={<Toggle value={!!prefs.data?.newsletter_opt_in} onChange={(v) => setNewsletter.mutate(v)} label="Grimore newsletter" />} last />
+        <Row icon={icon(EnvelopeSimpleIcon)} label="Grimore newsletter" value="Coming soon" onPress={() => toast('The newsletter is coming soon')} last />
       </Group>
 
       <Group title="Payments">

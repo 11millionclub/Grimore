@@ -208,9 +208,16 @@ export async function upsertReview(input: { userId: string; bookId: string; rati
     has_spoilers: !!input.hasSpoilers,
   };
   const existing = unwrap(await supabase.from('reviews').select('id').eq('user_id', input.userId).eq('book_id', input.bookId).maybeSingle());
-  if (existing) return unwrap(await supabase.from('reviews').update(fields).eq('id', existing.id).select('id').single());
-  return unwrap(await supabase.from('reviews').insert({ user_id: input.userId, book_id: input.bookId, ...fields }).select('id').single());
+  const write = (f: typeof fields) =>
+    existing ? supabase.from('reviews').update(f).eq('id', existing.id).select('id').single() : supabase.from('reviews').insert({ user_id: input.userId, book_id: input.bookId, ...f }).select('id').single();
+  const res = await write(fields);
+  // Until the database knows the newer tags (migration 053), keep the review and drop only those tags.
+  if (res.error?.code === '23514' && /tags/.test(res.error.message) && fields.tags) return unwrap(await write({ ...fields, tags: fields.tags.filter((t) => FIRST_TAGS.has(t)) }));
+  return unwrap(res);
 }
+
+/** The tags the database accepted before migration 053. */
+const FIRST_TAGS = new Set(['brain-chemistry', 'book-boyfriend', 'enemies-to-lovers', 'forced-proximity', 'slow-burn', 'love-triangle', 'found-family', 'morally-grey', 'grumpy-sunshine', 'fake-dating', 'second-chance', 'chosen-one', 'plot-twist', 'cried', 'unputdownable']);
 
 export async function getMyReview(userId: string, bookId: string) {
   return unwrap(await supabase.from('reviews').select('id, rating, spice, headline, body, has_spoilers, tags').eq('user_id', userId).eq('book_id', bookId).maybeSingle());

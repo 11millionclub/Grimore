@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { CheckIcon } from '@/components/icons';
-import { Press, Text, toast } from '@/components/ui';
+import { Press, Segmented, Text, toast } from '@/components/ui';
+import { SCENES, toScene } from '@/components/library-scenes';
 import { useMyId, usePaywalls } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { qk } from '@/lib/query-client';
@@ -26,48 +28,66 @@ import {
   useTheme,
   type Genre,
   type GenreId,
-  type Scheme,
   type ThemeMode,
 } from '@/theme';
 
-/** A small live screen in the genre: its fonts, page, card, button and tab bar. */
-function Preview({ g, name }: { g: Genre; name: string }) {
+/** "CormorantGaramond_700Bold" -> "Cormorant Garamond". */
+const fontLabel = (f: string) => f.split('_')[0].replace('IBMPlex', 'IBM Plex ').replace(/([a-z])([A-Z])/g, '$1 $2');
+
+/** A miniature screen in the theme: title, a card, a button and the tab bar. */
+function MiniScreen({ title }: { title: string }) {
   const { colors, fonts, bar } = useTheme();
   return (
-    <View style={{ borderRadius: radius.tile, backgroundColor: colors.bg, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' }}>
-      <Text style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 25 }} numberOfLines={1}>
-        {name}
+    <View style={{ flex: 1, borderRadius: 14, backgroundColor: colors.bg, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' }}>
+      <Text style={{ fontFamily: fonts.display, fontSize: 22, lineHeight: 27, color: colors.ink }} numberOfLines={1}>
+        {title}
       </Text>
       <View style={{ borderRadius: 10, backgroundColor: colors.surface, padding: 10, gap: 2, borderWidth: 1, borderColor: colors.line }}>
-        <Text style={{ fontFamily: fonts.serifBold, fontSize: 16, lineHeight: 20 }} numberOfLines={1}>
+        <Text style={{ fontFamily: fonts.serifBold, fontSize: 15, lineHeight: 19 }} numberOfLines={1}>
           The book you&apos;re reading
         </Text>
         <Text variant="caption" tone="muted" numberOfLines={1}>
-          {g.blurb}
+          Page 142 of 380
+        </Text>
+        <View style={{ height: 4, borderRadius: 2, backgroundColor: colors.surface2, marginTop: 6 }}>
+          <View style={{ width: '37%', height: 4, borderRadius: 2, backgroundColor: colors.accent }} />
+        </View>
+      </View>
+      <View style={{ height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <Text variant="caption" color={colors.onAccent} style={{ fontFamily: fonts.semibold }}>
+          Update page
         </Text>
       </View>
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <View style={{ flex: 1, minWidth: 0, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-          <Text variant="caption" numberOfLines={1} color={colors.onAccent} style={{ fontFamily: fonts.semibold }}>
-            Read
-          </Text>
-        </View>
-        <View style={{ height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: bar.bg, borderWidth: 1, borderColor: bar.edge, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: bar.active }} />
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: bar.idle }} />
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold }} />
-        </View>
+      <View style={{ marginTop: 'auto', height: 26, borderRadius: 13, backgroundColor: bar.bg, borderWidth: 1, borderColor: bar.edge, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' }}>
+        {[bar.idle, bar.idle, bar.active, bar.idle, bar.idle].map((c, i) => (
+          <View key={i} style={{ width: i === 2 ? 12 : 7, height: i === 2 ? 12 : 7, borderRadius: 6, backgroundColor: c }} />
+        ))}
       </View>
     </View>
   );
 }
 
+/** One line of the "what changes" list. */
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: 2 }}>
+      <Text variant="micro" tone="faint">
+        {label}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+/** A colour square for the swatch row and the list. */
+const Dot = ({ c, size = 16, edge }: { c: string; size?: number; edge: string }) => <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c, borderWidth: 1, borderColor: edge }} />;
 
 /**
- * The theme catalogue inside Customize (V2 spec, sections 2-3): a direct choice,
- * no checkbox. Every tile has the same size. Choosing a different theme family
- * also sets its matching library as the default; switching Light/Dark within a
- * family never changes the library. The library can then be changed on its own.
+ * The theme catalogue inside Customize. One large live preview of the theme in
+ * use, with what it changes spelled out (colours, fonts, library room, frames),
+ * a Light / Dark / System switch, then one plain row per theme. Choosing a
+ * different theme family also sets its matching library; switching Light/Dark
+ * never changes the library.
  */
 export function ThemePicker() {
   const { colors, fonts } = useTheme();
@@ -78,8 +98,7 @@ export function ThemePicker() {
   const mode = useAppTheme((s) => s.mode);
   const setTheme = useAppTheme((s) => s.set);
   const scheme = useResolvedScheme(mode);
-  const [width, setWidth] = useState(0);
-  // Previews need every theme's fonts; they are fetched only while the picker is open.
+  // The list shows each theme in its own font: those files are fetched only while the picker is open.
   const [, setFontsTick] = useState(0);
   useEffect(() => {
     let live = true;
@@ -90,7 +109,7 @@ export function ThemePicker() {
   }, []);
 
   const save = useMutation({
-    mutationFn: async (v: { genre: GenreId; mode: ThemeMode; library: string | null }) => {
+    mutationFn: async (v: { genre: GenreId; mode: ThemeMode }) => {
       await updatePreferences(me, { app_theme: themeValue(v.genre, v.mode) });
     },
     onMutate: (v) => {
@@ -115,64 +134,137 @@ export function ThemePicker() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.corner(me) }),
   });
 
-  const pick = (g: GenreId, s: Scheme) => {
-    if (g === current && schemeFor(genre(g), scheme) === s && mode !== 'system') return;
-    if (g !== current) pairLibrary.mutate(genre(g).library);
-    save.mutate({ genre: g, mode: s, library: null });
+  const g = genre(current);
+  const single = g.variants.length === 1;
+  const pickFamily = (id: GenreId) => {
+    if (id === current) return;
+    const next = genre(id);
+    pairLibrary.mutate(next.library);
+    // Keep Light / Dark / System when the theme has both; otherwise use its only version.
+    save.mutate({ genre: id, mode: next.variants.length === 1 ? next.variants[0] : g.variants.length === 1 ? 'system' : mode });
+  };
+  const pickMode = (m: ThemeMode) => {
+    if (m !== mode) save.mutate({ genre: current, mode: m });
   };
 
-  // Two equal columns (three on wide screens): every tile, Dystopian included, has the same size.
-  const cols = width >= 700 ? 3 : 2;
-  const tileW = width ? Math.floor((width - spacing.md * (cols - 1)) / cols) : 0;
+  const shown = schemeFor(g, scheme);
+  const room = SCENES[toScene(g.library) ?? 'fantasy'];
+  const p = g.palettes[shown];
 
-  const card = (g: Genre, s: Scheme) => {
-    const on = g.id === current && (g.variants.length === 1 || schemeFor(g, scheme) === s);
-    const name = themeName(g, s);
+  const row = (x: Genre) => {
+    const on = x.id === current;
+    const s = schemeFor(x, scheme);
+    const pal = x.palettes[s];
+    const only = x.variants.length === 1 ? (x.variants[0] === 'dark' ? 'Dark only' : 'Light only') : null;
     return (
       <Press
-        key={`${g.id}-${s}`}
-        testID={`theme-${g.id}-${s}`}
-        accessibilityLabel={`${name}${on ? ', in use' : ''}`}
-        accessibilityState={{ selected: on }}
-        onPress={() => pick(g.id, s)}
-        style={{ width: tileW, gap: 6 }}
+        key={x.id}
+        testID={`theme-${x.id}`}
+        accessibilityRole="radio"
+        accessibilityLabel={`${x.name}${on ? ', in use' : ''}`}
+        accessibilityState={{ selected: on, checked: on }}
+        onPress={() => pickFamily(x.id)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.tile, borderWidth: 2, borderColor: on ? colors.accent : colors.line, backgroundColor: colors.surface }}
       >
-        <View style={{ borderRadius: radius.tile + 2, borderWidth: 2, borderColor: on ? colors.accent : 'transparent', padding: 2 }}>
-          <ThemeScope theme={makeTheme(g, s, s)}>
-            <Preview g={g} name={name} />
-          </ThemeScope>
-          {on ? (
-            <View style={{ position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <CheckIcon size={14} weight="bold" color={colors.onAccent} />
-            </View>
-          ) : null}
+        <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: pal.bg, borderWidth: 1, borderColor: pal.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <Text style={{ fontFamily: x.fonts.display, fontSize: 22, lineHeight: 26, color: pal.ink }}>Aa</Text>
+          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 6, flexDirection: 'row' }}>
+            <View style={{ flex: 1, backgroundColor: pal.accent }} />
+            <View style={{ flex: 1, backgroundColor: pal.gold }} />
+          </View>
         </View>
-        <Text numberOfLines={1} style={{ fontFamily: on ? fonts.semibold : fonts.medium, fontSize: 14 }}>
-          {name}
-        </Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="bodyStrong" numberOfLines={1}>
+            {x.name}
+          </Text>
+          <Text variant="caption" tone="muted" numberOfLines={1}>
+            {x.blurb}
+            {only ? ` · ${only}` : ''}
+          </Text>
+        </View>
+        {x.tier === 'premium' && paywalls ? (
+          <Text variant="micro" tone="accent">
+            Premium
+          </Text>
+        ) : null}
+        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? colors.accent : colors.lineStrong, backgroundColor: on ? colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          {on ? <CheckIcon size={13} weight="bold" color={colors.onAccent} /> : null}
+        </View>
       </Press>
     );
   };
 
-  const section = (title: string, list: Genre[], note: string) => (
-    <View style={{ gap: spacing.sm, marginBottom: spacing.xl }}>
-      <Text variant="h2">{title}</Text>
-      <Text variant="caption" tone="muted">
-        {note}
-      </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>{tileW ? list.flatMap((g) => g.variants.map((s) => card(g, s))) : null}</View>
-    </View>
-  );
-
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} testID="theme-picker">
-      <Press accessibilityRole="link" onPress={() => router.push({ pathname: '/theme-board', params: { theme: current, scheme } })} style={{ alignSelf: 'flex-start', marginBottom: spacing.md, minHeight: 36, justifyContent: 'center' }}>
-        <Text variant="small" tone="accent" style={{ fontFamily: fonts.semibold }}>
-          See this theme&apos;s board: header, motifs, frames, palette and type
+    <View testID="theme-picker" style={{ gap: spacing.lg }}>
+      {/* What the theme in use looks like, and what it changes. */}
+      <View testID="theme-current" style={{ borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, padding: spacing.md, gap: spacing.md }}>
+        <View style={{ flexDirection: 'row', gap: spacing.md }}>
+          <View style={{ flex: 1, minWidth: 0, height: 220 }}>
+            <ThemeScope theme={makeTheme(g, shown, shown)}>
+              <MiniScreen title={themeName(g, shown)} />
+            </ThemeScope>
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: spacing.sm }}>
+            <Fact label="Colours">
+              <View style={{ flexDirection: 'row', gap: 4, flexWrap: 'wrap' }}>
+                {[p.bg, p.surface, p.ink, p.accent, p.gold].map((c, i) => (
+                  <Dot key={i} c={c} edge={colors.line} />
+                ))}
+              </View>
+            </Fact>
+            <Fact label="Titles">
+              <Text variant="small" numberOfLines={1} style={{ fontFamily: g.fonts.display, fontSize: 16 }}>
+                {fontLabel(g.fonts.display)}
+              </Text>
+            </Fact>
+            <Fact label="Text">
+              <Text variant="small" numberOfLines={1} style={{ fontFamily: g.fonts.regular }}>
+                {fontLabel(g.fonts.regular)}
+              </Text>
+            </Fact>
+            <Fact label="Library room">
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Image source={room.image} style={{ width: 28, height: 28, borderRadius: 6 }} contentFit="cover" />
+                <Text variant="small" numberOfLines={1} style={{ flex: 1 }}>
+                  {room.name}
+                </Text>
+              </View>
+            </Fact>
+            <Fact label="Theme frames">
+              <Text variant="small" numberOfLines={2}>
+                {g.frames.join(', ')}
+              </Text>
+            </Fact>
+          </View>
+        </View>
+        {single ? (
+          <Text variant="caption" tone="muted" testID="theme-single-mode">
+            {g.name} comes only in {g.variants[0]} mode.
+          </Text>
+        ) : (
+          <Segmented<ThemeMode> value={mode} onChange={pickMode} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }]} />
+        )}
+        <Press accessibilityRole="link" onPress={() => router.push({ pathname: '/theme-board', params: { theme: current, scheme: shown } })} style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
+          <Text variant="small" tone="accent" style={{ fontFamily: fonts.semibold }}>
+            See the full theme board
+          </Text>
+        </Press>
+      </View>
+
+      <View style={{ gap: spacing.sm }}>
+        <Text variant="h2">Free</Text>
+        {GENRES.filter((x) => x.tier === 'free').map(row)}
+      </View>
+      <View style={{ gap: spacing.sm }}>
+        <Text variant="h2">Premium</Text>
+        <Text variant="caption" tone="muted">
+          {paywalls ? 'Unlock with points or in the shop.' : 'Free while Grimore is in testing.'}
         </Text>
-      </Press>
-      {section('Free', GENRES.filter((g) => g.tier === 'free'), 'Included for everyone.')}
-      {section('Premium', GENRES.filter((g) => g.tier === 'premium'), paywalls ? 'Unlock with points or in the shop.' : 'Free while Grimore is in testing.')}
+        {GENRES.filter((x) => x.tier === 'premium').map(row)}
+      </View>
+      <Text variant="caption" tone="faint">
+        Changing theme also moves your library to its room. You can pick another room in the Library tab.
+      </Text>
     </View>
   );
 }

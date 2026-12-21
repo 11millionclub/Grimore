@@ -18,6 +18,7 @@ async function setup(page: Page, width: number, scheme: 'light' | 'dark') {
   await page.setViewportSize({ width, height: Math.round(width * 2.05) });
   await page.addInitScript((m) => localStorage.setItem('grimore-app-theme', JSON.stringify({ state: { genre: 'minimalist', mode: m }, version: 3 })), scheme);
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- a Playwright helper, not a React hook
   await useMockBackend(page);
 }
 
