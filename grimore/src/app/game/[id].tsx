@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,10 +37,11 @@ import {
   type GameState,
 } from '@/services/games';
 import { radius, spacing, useTheme } from '@/theme';
+import { gameImageUrls } from '@/utils/game-assets';
 import { shareText } from '@/utils/game-ui';
 import { memoryRules, memoryShareText } from '@/utils/memory';
 
-type Phase = 'intro' | 'count' | 'play';
+type Phase = 'intro' | 'loading' | 'count' | 'play';
 
 export default function Game() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,13 +61,30 @@ export default function Game() {
 
   // Resume a game already in progress without the intro.
   const resumed = s?.attempt?.status === 'in_progress';
-  const effective: Phase = resumed ? 'play' : phase;
 
-  // Memory: fetch the day's covers while the countdown runs (the payload lists them unordered).
-  const covers = s?.game === 'memory' ? s.payload.covers : undefined;
+  // Every cover of the game is fetched before the clock can start: the intro
+  // starts the download, Start waits for it (at most 15 s), then the countdown runs.
+  const urls = useMemo(() => (s ? gameImageUrls({ payload: s.payload, view: s.view }) : []), [s]);
+  const [prog, setProg] = useState({ key: '', n: 0 });
+  const [ready, setReady] = useState(false);
+  const key = urls.join('|');
+  const loaded = prog.key === key ? prog.n : 0;
   useEffect(() => {
-    if ((phase === 'count' || s?.attempt?.status === 'in_progress') && covers?.length) void Image.prefetch(covers, 'memory-disk').catch(() => {});
-  }, [phase, covers, s?.attempt?.status]);
+    if (!s) return;
+    let live = true;
+    const all = Promise.all(urls.map((u) => Image.prefetch(u, 'memory-disk').catch(() => false).then(() => live && setProg((p) => (p.key === key ? { key, n: p.n + 1 } : { key, n: 1 }))))).then(() => undefined);
+    void Promise.race([all, new Promise<void>((r) => setTimeout(r, 15_000))]).then(() => {
+      if (!live) return;
+      setReady(true);
+      // Start was pressed while the covers were still on their way: go on to the countdown now.
+      setPhase((p) => (p === 'loading' ? 'count' : p));
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, !!s]);
+  const effective: Phase = resumed ? (ready ? 'play' : 'loading') : phase;
 
   useEffect(() => {
     if (phase !== 'count') return;
@@ -223,11 +241,21 @@ export default function Game() {
               <Text variant="small" tone="muted" align="center" style={{ marginBottom: spacing.md }}>
                 The clock starts when the countdown ends.
               </Text>
-              <Btn size="lg" full onPress={() => setPhase('count')}>
+              <Btn size="lg" full onPress={() => setPhase(ready ? 'count' : 'loading')}>
                 Start
               </Btn>
             </View>
           </Animated.View>
+        ) : effective === 'loading' ? (
+          <View testID="game-loading" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingHorizontal: spacing.xxl }}>
+            <Text variant="bodyStrong">Getting the covers ready</Text>
+            <View style={{ alignSelf: 'stretch', height: 6, borderRadius: 3, backgroundColor: colors.surface2, overflow: 'hidden' }}>
+              <View style={{ width: `${urls.length ? Math.min(100, Math.round((loaded / urls.length) * 100)) : 100}%`, height: 6, backgroundColor: colors.accent }} />
+            </View>
+            <Text variant="caption" tone="muted">
+              {Math.min(loaded, urls.length)} of {urls.length} · the clock has not started
+            </Text>
+          </View>
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <Animated.View key={count} entering={ZoomIn.springify().damping(12)}>

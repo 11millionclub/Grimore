@@ -26,7 +26,7 @@ test.describe('@mock December fixes', () => {
   test('a review takes half stars, the spoiler switch and generic tags', async ({ page }) => {
     await page.goto('/review/b3');
     await expect(page.getByTestId('spoiler-row')).toBeVisible();
-    await page.getByLabel('4 stars').click(); // one tap: half of the 4th star
+    await page.getByLabel('4 stars', { exact: true }).click(); // one tap: half of the 4th star
     await page.getByRole('switch', { name: 'Contains spoilers' }).click();
     await page.getByText('Cozy read', { exact: true }).click();
     await expect(page.getByText('How it felt', { exact: true })).toBeVisible();
@@ -36,8 +36,8 @@ test.describe('@mock December fixes', () => {
 
   test('tapping the same star again gives the whole star', async ({ page }) => {
     await page.goto('/review/b3');
-    await page.getByLabel('5 stars').click();
-    await page.getByLabel('5 stars').click();
+    await page.getByLabel('5 stars', { exact: true }).click();
+    await page.getByLabel('5 stars', { exact: true }).click();
     await expect(page.getByLabel('Rating, 5 of 6')).toBeVisible();
   });
 
@@ -67,8 +67,42 @@ test.describe('@mock December fixes', () => {
     await expect(cal.getByText(/7 days/).first()).toBeVisible();
     const box = await cal.boundingBox();
     expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+    // A day opens "Select a book"; a book opens its page, with the reading timeline.
     await page.getByTestId('cal-2026-11-05').click();
-    await expect(cal.getByText(/Open on/)).toBeVisible();
+    const sheet = page.getByTestId('calendar-day-sheet');
+    await expect(sheet.getByText('Select a book')).toBeVisible();
+    await sheet.getByText('Blindness').first().click();
+    await expect(page).toHaveURL(/\/book\//);
+    await expect(page.getByTestId('reading-timeline').getByText('Started')).toBeVisible();
+  });
+
+  test('all six hub tabs stay in sight at 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/');
+    for (const name of ['Activity', 'My Grimore', 'Calendar', 'Reviews', 'Stats', 'Shelves']) {
+      const tab = page.getByRole('tab', { name }).first();
+      await tab.scrollIntoViewIfNeeded();
+      await expect(tab).toBeInViewport();
+      const b = await tab.boundingBox();
+      expect(b!.x).toBeGreaterThanOrEqual(0);
+      expect(b!.x + b!.width).toBeLessThanOrEqual(320);
+    }
+    await page.getByRole('tab', { name: 'Stats' }).first().click();
+  });
+
+  test('a game waits for every cover before the countdown', async ({ page }) => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    await page.route(/covers\.test\//, async (route) => {
+      await gate;
+      return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="15"/>' });
+    });
+    await page.goto('/game/g2');
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(page.getByTestId('game-loading')).toBeVisible();
+    await expect(page.getByText('Go')).toHaveCount(0);
+    release();
+    await expect(page.getByTestId('game-loading')).toBeHidden({ timeout: 15_000 });
   });
 
   test('Readers Codex is now called Bookfolio', async ({ page }) => {

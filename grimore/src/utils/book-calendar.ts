@@ -1,7 +1,7 @@
 import { addDays, daysBetween } from '@/utils/dates';
 
 /** A book with reading dates (YYYY-MM-DD). */
-export type DatedBook = { id: string; title: string; cover: string | null; start: string | null; finish: string | null; reading: boolean };
+export type DatedBook = { id: string; title: string; cover: string | null; start: string | null; finish: string | null; reading: boolean; rating?: number | null };
 
 /** The days of a month grid, weeks starting on Monday, padded with nulls. */
 export function monthGrid(year: number, month: number): (string | null)[] {
@@ -50,4 +50,24 @@ export function dayMarks(books: DatedBook[], days: string[], today: string) {
     for (const d of days) if (d >= s[0] && d <= s[1]) out.get(d)!.open++;
   }
   return out;
+}
+
+/** The book a day shows: one finished that day first, else the one started most recently. */
+export function bookOfDay(books: DatedBook[], day: string, today: string): DatedBook | null {
+  const open = books.filter((b) => {
+    const s = spanOf(b, today);
+    return !!s && day >= s[0] && day <= s[1];
+  });
+  if (!open.length) return null;
+  return open.find((b) => b.finish === day) ?? [...open].sort((a, b) => (spanOf(b, today)![0] > spanOf(a, today)![0] ? 1 : -1))[0];
+}
+
+/** Every book open on a day (for the day's sheet), finished ones first. */
+export function booksOfDay(books: DatedBook[], day: string, today: string): DatedBook[] {
+  return books
+    .filter((b) => {
+      const s = spanOf(b, today);
+      return !!s && day >= s[0] && day <= s[1];
+    })
+    .sort((a, b) => Number(b.finish === day) - Number(a.finish === day));
 }

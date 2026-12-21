@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommunityCover, openCommunity } from '@/components/books';
 import { ReadingTimeCard } from '@/components/reading-time';
 import { tagLabel } from '@/utils/review-tags';
+import { ReadingTimeline } from '@/components/reading-timeline';
 import { ShelfPicker } from '@/components/shelf-picker';
 import { BookOpenTextIcon, BookmarkSimpleIcon, BooksIcon, CaretDownIcon, CaretRightIcon, StackIcon, CheckIcon, PencilSimpleLineIcon, ShareNetworkIcon, StarIcon, PepperIcon } from '@/components/icons';
 import { Avatar, Btn, Cover, ErrorState, IconBtn, Press, Progress, Screen, SectionHead, Skeleton, Stars, Text, toast, shareText, StarInput } from '@/components/ui';
@@ -338,6 +339,7 @@ export default function BookScreen() {
             </View>
           </View>
         </View>
+        {e ? <ReadingTimeline entry={e} /> : null}
         {e?.status === 'read' ? <ReadingTimeCard entry={e} onSave={(patch) => save.mutate({ patch, done: 'Reading time saved' })} /> : null}
         <Press onPress={() => router.push({ pathname: '/review/[bookId]', params: { bookId: id } })} style={{ marginTop: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, alignSelf: 'flex-start', paddingVertical: spacing.xs }}>
           <PencilSimpleLineIcon size={16} color={colors.accent} />
