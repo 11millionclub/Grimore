@@ -32,3 +32,15 @@ describe('book calendar', () => {
     expect(spanOf(b('z', '2026-12-05', '2026-12-01'), '2026-12-21')).toEqual(['2026-12-01', '2026-12-05']);
   });
 });
+
+describe('book of the day', () => {
+  const { bookOfDay, booksOfDay } = jest.requireActual('../book-calendar') as typeof import('../book-calendar');
+  const x = { id: 'x', title: 'x', cover: null, start: '2026-12-13', finish: '2026-12-16', reading: false };
+  const y = { id: 'y', title: 'y', cover: null, start: '2026-12-16', finish: '2026-12-21', reading: false };
+  it('prefers the book finished that day, else the newest start', () => {
+    expect(bookOfDay([x, y], '2026-12-16', '2026-12-30')?.id).toBe('x');
+    expect(bookOfDay([x, y], '2026-12-17', '2026-12-30')?.id).toBe('y');
+    expect(bookOfDay([x, y], '2026-12-25', '2026-12-30')).toBeNull();
+    expect(booksOfDay([y, x], '2026-12-16', '2026-12-30').map((b) => b.id)).toEqual(['x', 'y']);
+  });
+});

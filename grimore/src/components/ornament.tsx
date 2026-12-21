@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { FitText } from '@/components/fit-text';
@@ -62,40 +62,28 @@ export function CartoucheText({ children, size = 16 }: { children: ReactNode; si
 export function GildedTabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
   const { colors, fonts } = useTheme();
   const [w, setW] = useState(0);
-  // Too many tabs for the width (six on a phone): they scroll sideways at a readable size instead of shrinking.
-  const scroll = !!w && w / options.length < 72;
-  const tabs = options.map((o) => {
-    const on = o.value === value;
-    return (
-      <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={scroll ? { height: 40, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' } : { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-        {scroll ? (
-          <Text numberOfLines={1} color={on ? colors.ink : colors.muted} style={{ fontFamily: on ? fonts.serifBold : fonts.serif, fontSize: 16 }}>
-            {o.label}
-          </Text>
-        ) : (
-          <View style={{ alignSelf: 'stretch', paddingHorizontal: 3 }}>
-            <FitText lines={1} max={!w || w < 460 ? 16 : 19} min={11} align="center" color={on ? colors.ink : colors.muted} style={{ fontFamily: on ? fonts.serifBold : fonts.serif }}>
-              {o.label}
-            </FitText>
-          </View>
-        )}
-        {on ? <View style={{ position: 'absolute', bottom: scroll ? -4 : -8, width: 9, height: 9, transform: [{ rotate: '45deg' }], backgroundColor: colors.gold, borderWidth: 1, borderColor: colors.surface2 }} /> : null}
-      </Pressable>
-    );
-  });
+  // Too many tabs for one line (six on a phone): two rows, so every tab stays in sight.
+  const perRow = w && w / options.length < 72 ? Math.ceil(options.length / 2) : options.length;
+  const rows = Array.from({ length: Math.ceil(options.length / perRow) }, (_, i) => options.slice(i * perRow, (i + 1) * perRow));
   return (
-    <View
-      accessibilityRole="tablist"
-      onLayout={(e) => setW(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.gold, backgroundColor: colors.surface2, paddingVertical: 4 }}
-    >
-      {scroll ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 8 }} style={{ overflow: 'visible' }}>
-          {tabs}
-        </ScrollView>
-      ) : (
-        tabs
-      )}
+    <View accessibilityRole="tablist" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.gold, backgroundColor: colors.surface2, paddingVertical: 4, gap: rows.length > 1 ? 6 : 0 }}>
+      {rows.map((row, ri) => (
+        <View key={ri} style={{ flexDirection: 'row' }}>
+          {row.map((o) => {
+            const on = o.value === value;
+            return (
+              <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={{ flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ alignSelf: 'stretch', paddingHorizontal: 3 }}>
+                  <FitText lines={1} max={!w || w < 460 ? 16 : 19} min={11} align="center" color={on ? colors.ink : colors.muted} style={{ fontFamily: on ? fonts.serifBold : fonts.serif }}>
+                    {o.label}
+                  </FitText>
+                </View>
+                {on ? <View style={{ position: 'absolute', bottom: rows.length > 1 ? -2 : -8, width: 9, height: 9, transform: [{ rotate: '45deg' }], backgroundColor: colors.gold, borderWidth: 1, borderColor: colors.surface2 }} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }

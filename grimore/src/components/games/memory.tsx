@@ -181,6 +181,8 @@ function MemoryCard({ index, up, face, title, found, width, height, disabled, la
   const front = useAnimatedStyle(() => ({ transform: [{ perspective: 800 }, { rotateY: `${interpolate(turn.value, [0, 1], [180, 360])}deg` }] }));
   const side = { position: 'absolute' as const, inset: 0, borderRadius: 8, overflow: 'hidden' as const, backfaceVisibility: 'hidden' as const };
   const small = width < 72;
+  // A cover that fails to load shows the title instead of a blank card.
+  const [broken, setBroken] = useState(false);
 
   return (
     <Pressable testID={`memory-card-${index}`} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, selected: up }} disabled={disabled} onPress={onPress} style={{ width, height }}>
@@ -190,8 +192,8 @@ function MemoryCard({ index, up, face, title, found, width, height, disabled, la
         </View>
       </Animated.View>
       <Animated.View style={[side, { backgroundColor: colors.surface, borderWidth: found ? 2 : 1, borderColor: found ? colors.good : colors.lineStrong }, front]}>
-        {face?.kind === 'cover' && face.cover_url ? (
-          <Image source={{ uri: face.cover_url }} cachePolicy="memory-disk" contentFit="cover" style={{ width: '100%', height: '100%' }} accessible={false} />
+        {face?.kind === 'cover' && face.cover_url && !broken ? (
+          <Image source={{ uri: face.cover_url }} cachePolicy="memory-disk" contentFit="cover" style={{ width: '100%', height: '100%' }} accessible={false} onError={() => setBroken(true)} recyclingKey={face.cover_url} />
         ) : face ? (
           <View style={{ flex: 1, padding: small ? 4 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface2 }}>
             <Text numberOfLines={small ? 5 : 6} adjustsFontSizeToFit minimumFontScale={0.6} align="center" style={{ fontFamily: fonts.display, fontSize: Math.max(10, Math.round(width * 0.17)), lineHeight: Math.max(12, Math.round(width * 0.2)) }}>

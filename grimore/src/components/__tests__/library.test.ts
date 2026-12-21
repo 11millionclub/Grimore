@@ -1,15 +1,21 @@
-import { CANON, SCENE_IDS, SCENES, sceneFor, toScene } from '../library-scenes';
+import { pack } from '../library-pack';
+import { SCENE_IDS, SCENES, sceneFor, toScene } from '../library-scenes';
 import { GENRES } from '@/theme';
 
 jest.mock('@react-native-async-storage/async-storage', () => jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
 describe('library environments', () => {
-  test('there are eight, and all share the exact same bookcase geometry and capacity', () => {
+  test('there are eight, each with six painted shelves, and all hold the same number of books', () => {
     expect(SCENE_IDS).toHaveLength(8);
-    for (const id of SCENE_IDS) {
+    const books = Array.from({ length: 400 }, (_, i) => ({ id: `b${i}`, title: `Book ${i}`, authors: `Author ${i % 37}`, pages: 200 + ((i * 37) % 400) }));
+    const perCase = SCENE_IDS.map((id) => {
       const s = SCENES[id];
-      expect({ w: s.w, h: s.h, x0: s.x0, x1: s.x1, boards: [...s.boards] }).toEqual({ ...CANON, boards: [...CANON.boards] });
-    }
+      expect(s.boards).toHaveLength(7);
+      for (let i = 1; i < s.boards.length; i++) expect(s.boards[i] - s.boards[i - 1]).toBeGreaterThan(45);
+      expect(s.x1 - s.x0).toBeGreaterThan(300);
+      return pack(books, s)[0].reduce((n, r) => n + r.spines.length, 0);
+    });
+    expect(new Set(perCase).size).toBe(1);
   });
 
   test('every theme suggests an existing library', () => {

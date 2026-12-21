@@ -456,10 +456,16 @@ export async function listDatedBooks(userId: string): Promise<import('@/utils/bo
   const rows = unwrap(
     await supabase
       .from('user_books')
-      .select('id, status, started_on, finished_on, book:books!user_books_book_id_fkey!inner(id, title, cover_url)')
+      .select('id, status, rating, started_on, finished_on, book:books!user_books_book_id_fkey!inner(id, title, cover_url)')
       .eq('user_id', userId)
       .or('started_on.not.is.null,finished_on.not.is.null')
       .limit(2000),
-  ) as unknown as { id: string; status: string; started_on: string | null; finished_on: string | null; book: { id: string; title: string; cover_url: string | null } }[];
-  return rows.map((r) => ({ id: r.book.id, title: r.book.title, cover: r.book.cover_url, start: r.started_on, finish: r.finished_on, reading: r.status === 'reading' }));
+  ) as unknown as { id: string; status: string; rating: number | string | null; started_on: string | null; finished_on: string | null; book: { id: string; title: string; cover_url: string | null } }[];
+  return rows.map((r) => ({ id: r.book.id, title: r.book.title, cover: r.book.cover_url, start: r.started_on, finish: r.finished_on, reading: r.status === 'reading', rating: r.rating === null ? null : Number(r.rating) }));
+}
+
+/** The reading sessions of one book in your library, oldest first. */
+export async function listBookSessions(userBookId: string): Promise<{ id: string; day: string; pages: number }[]> {
+  const rows = unwrap(await supabase.from('reading_sessions').select('id, pages_read, created_at').eq('user_book_id', userBookId).order('created_at').limit(500)) as { id: string; pages_read: number | null; created_at: string }[];
+  return rows.map((r) => ({ id: r.id, day: r.created_at.slice(0, 10), pages: r.pages_read ?? 0 }));
 }

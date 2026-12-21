@@ -3,25 +3,30 @@ import { genre } from '@/theme/app-themes';
 export type LibraryScene = 'minimalist' | 'fantasy' | 'cottagecore' | 'scifi' | 'gothic' | 'steampunk' | 'coastal' | 'dystopian';
 
 /**
- * One canonical bookcase for every library (scripts/build-libraries.py draws
- * it into each environment at these exact coordinates): the same silhouette,
- * bay, six shelves and capacity everywhere. Units are half the 1254 px art.
- * Only the room around it and the bookcase's materials change.
+ * Every room keeps its own painted bookcase (scripts/build-libraries.py only
+ * removes the painted name and empties Cottagecore's shelves). Units are half
+ * the 1254 px art: `x0..x1` is the inside of the bay, `boards` are the tops of
+ * the painted boards (the first one is the ceiling of the top shelf), so every
+ * room has six shelves. Books are sized to the bay's width (see `unit`), so
+ * every room holds the same number of books.
  */
-export const CANON = { w: 627, h: 627, x0: 169, x1: 458, boards: [75, 132.5, 190, 247.5, 305, 362.5, 420] } as const;
-
 export type Scene = { name: string; image: number; w: number; h: number; x0: number; x1: number; boards: readonly number[]; light: boolean; /** RGB the overlays fade to: the room's floor. */ fade: string };
-const scene = (name: string, image: number, light: boolean, fade: string): Scene => ({ name, image, light, fade, ...CANON });
+const half = (v: number[]) => v.map((x) => x / 2);
+const scene = (name: string, image: number, light: boolean, fade: string, bay: [number, number], boards: number[]): Scene => ({ name, image, light, fade, w: 627, h: 627, x0: bay[0] / 2, x1: bay[1] / 2, boards: half(boards) });
+
+/** The bay width books are measured against: a wider bay gets proportionally thicker books. */
+export const REF_BAY = 380;
+export const unit = (s: Scene) => (s.x1 - s.x0) / REF_BAY;
 
 export const SCENES: Record<LibraryScene, Scene> = {
-  minimalist: scene('Minimalist', require('@/assets/images/libraries/minimalist.jpg'), true, '185,144,105'),
-  fantasy: scene('Fantasy', require('@/assets/images/libraries/fantasy.jpg'), false, '114,74,77'),
-  cottagecore: scene('Cottagecore', require('@/assets/images/libraries/cottagecore.jpg'), false, '105,65,39'),
-  scifi: scene('Sci-Fi', require('@/assets/images/libraries/scifi.jpg'), false, '40,44,50'),
-  gothic: scene('Romantic Gothic', require('@/assets/images/libraries/gothic.jpg'), false, '91,47,40'),
-  steampunk: scene('Steampunk', require('@/assets/images/libraries/steampunk.jpg'), false, '113,57,34'),
-  coastal: scene('Coastal', require('@/assets/images/libraries/coastal.jpg'), true, '178,136,107'),
-  dystopian: scene('Dystopian', require('@/assets/images/libraries/dystopian.jpg'), false, '79,60,43'),
+  minimalist: scene('Minimalist', require('@/assets/images/libraries/minimalist.jpg'), true, '185,144,105', [234, 1020], [219, 335, 466, 594, 717, 832, 959]),
+  fantasy: scene('Fantasy', require('@/assets/images/libraries/fantasy.jpg'), false, '114,74,77', [259, 1008], [208, 333, 460, 584, 708, 830, 951]),
+  cottagecore: scene('Cottagecore', require('@/assets/images/libraries/cottagecore.jpg'), false, '105,65,39', [259, 1008], [252, 360, 468, 576, 684, 791, 904]),
+  scifi: scene('Sci-Fi', require('@/assets/images/libraries/scifi.jpg'), false, '40,44,50', [234, 1058], [206, 332, 459, 583, 706, 826, 945]),
+  gothic: scene('Romantic Gothic', require('@/assets/images/libraries/gothic.jpg'), false, '91,47,40', [259, 1008], [207, 319, 436, 555, 672, 788, 903]),
+  steampunk: scene('Steampunk', require('@/assets/images/libraries/steampunk.jpg'), false, '113,57,34', [246, 1008], [203, 320, 438, 553, 669, 786, 903]),
+  coastal: scene('Coastal', require('@/assets/images/libraries/coastal.jpg'), true, '178,136,107', [246, 1070], [203, 314, 432, 547, 660, 775, 890]),
+  dystopian: scene('Dystopian', require('@/assets/images/libraries/dystopian.jpg'), false, '79,60,43', [184, 982], [201, 306, 420, 532, 646, 756, 862]),
 };
 export const SCENE_IDS = Object.keys(SCENES) as LibraryScene[];
 /** Rooms every reader has without unlocking (the free themes' rooms). */
