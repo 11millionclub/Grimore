@@ -17,6 +17,19 @@ const BINDINGS = [
 
 export type ShelfBook = SagaBook & { cover_url?: string | null; featured?: boolean };
 export type Spine = { book: ShelfBook; x: number; w: number; h: number; bind: (typeof BINDINGS)[number]; saga: string };
+
+/** A typical book's height on a shelf of the reference bay, in scene units. */
+const BOOK_H = 46;
+/**
+ * How thick a book is next to its height, like a real one: about 0.065 mm a
+ * page plus 3 mm of cover, on a 200 mm tall book. 320 pages is a 2.4 cm
+ * spine; a 1000-page brick is 6.8 cm.
+ */
+export const thickness = (pages: number | null | undefined) => (Math.min(1400, Math.max(48, pages || 320)) * 0.065 + 3) / 200;
+/** Real books come in a few heights: mass-market, trade, tall trade and hardcover (share of the shelf's clear height). */
+const FORMATS = [0.74, 0.81, 0.86, 0.92];
+/** Spine width in scene units, the same on every bay once scaled by `unit`. */
+export const spineWidth = (pages: number | null | undefined, u: number) => Math.max(3, BOOK_H * thickness(pages)) * u;
 export type Row = { spines: Spine[]; face: { book: ShelfBook; w: number; h: number } | null };
 
 /**
@@ -46,8 +59,8 @@ export function pack(books: ShelfBook[], scene: Scene) {
   for (const saga of groupSagas(books.filter((b) => !faceIds.has(b.id)))) {
     const bind = BINDINGS[hash(saga.key) % BINDINGS.length];
     saga.books.forEach((book, i) => {
-      const w = Math.min(19, Math.max(13, 11 + (book.pages ?? 320) / 80)) * u;
-      const gap = (i === 0 && x > x0 ? 4 : 0.6) * u;
+      const w = spineWidth(book.pages, u);
+      const gap = (i === 0 && x > x0 ? 3 : 0.25) * u;
       if (x + gap + w > room(row)) {
         row += 1;
         x = x0;
@@ -57,7 +70,8 @@ export function pack(books: ShelfBook[], scene: Scene) {
           row = 0;
         }
       }
-      const h = rowH(row) * (0.74 + (hash(book.id) % 20) / 100);
+      // Long books are never pocket-sized: they take the tall formats.
+      const h = rowH(row) * FORMATS[(book.pages ?? 0) > 700 ? 2 + (hash(book.id) % 2) : hash(book.id) % FORMATS.length];
       page[row].spines.push({ book, x: x + (x > x0 ? gap : 0), w, h, bind, saga: saga.name });
       x += (x > x0 ? gap : 0) + w;
     });

@@ -1,4 +1,4 @@
-import { pack } from '../library-pack';
+import { pack, spineWidth, thickness } from '../library-pack';
 import { SCENE_IDS, SCENES, sceneFor, toScene } from '../library-scenes';
 import { GENRES } from '@/theme';
 
@@ -7,7 +7,7 @@ jest.mock('@react-native-async-storage/async-storage', () => jest.requireActual(
 describe('library environments', () => {
   test('there are eight, each with six painted shelves, and all hold the same number of books', () => {
     expect(SCENE_IDS).toHaveLength(8);
-    const books = Array.from({ length: 400 }, (_, i) => ({ id: `b${i}`, title: `Book ${i}`, authors: `Author ${i % 37}`, pages: 200 + ((i * 37) % 400) }));
+    const books = Array.from({ length: 1500 }, (_, i) => ({ id: `b${i}`, title: `Book ${i}`, authors: `Author ${i % 37}`, pages: 200 + ((i * 37) % 400) }));
     const perCase = SCENE_IDS.map((id) => {
       const s = SCENES[id];
       expect(s.boards).toHaveLength(7);
@@ -16,6 +16,26 @@ describe('library environments', () => {
       return pack(books, s)[0].reduce((n, r) => n + r.spines.length, 0);
     });
     expect(new Set(perCase).size).toBe(1);
+  });
+
+  test('books are as thick as their page count and stay inside the bay, on their shelf', () => {
+    expect(thickness(320)).toBeCloseTo(0.119, 2);
+    expect(spineWidth(1000, 1)).toBeGreaterThan(spineWidth(320, 1) * 2.4);
+    expect(spineWidth(40, 1)).toBe(3);
+    const books = Array.from({ length: 900 }, (_, i) => ({ id: `b${i}`, title: `Book ${i}`, authors: 'A', pages: 90 + ((i * 53) % 1100), cover_url: 'x' }));
+    for (const id of SCENE_IDS) {
+      const s = SCENES[id];
+      for (const page of pack(books, s))
+        page.forEach((row, r) => {
+          const clear = s.boards[r + 1] - s.boards[r];
+          for (const b of row.spines) {
+            expect(b.x).toBeGreaterThanOrEqual(0);
+            expect(s.x0 + 2 + b.x + b.w).toBeLessThanOrEqual(s.x1);
+            expect(b.h).toBeLessThan(clear);
+            expect(b.w / b.h).toBeLessThan(0.5);
+          }
+        });
+    }
   });
 
   test('every theme suggests an existing library', () => {
