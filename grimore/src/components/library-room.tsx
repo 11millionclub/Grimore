@@ -27,15 +27,21 @@ const holdProps = (book: ShelfBook, saga: string | undefined, row: number, onHol
   onHoverOut: () => onHold(null),
 });
 
-/** One book on the shelf: the binding takes its colours from the real cover, with gilt bands and a rounded, lit spine. */
-function SpineView({ s, scale, legible, left, top, row, onHold }: { s: Spine; scale: number; legible: boolean; left: number; top: number; row: number; onHold: Hold }) {
+/**
+ * One book on the shelf, as thick as its page count. With a cover, the
+ * cover squeezed into the spine gives each book its own colours and bands,
+ * the way a real spine carries the cover's design; without one it gets a
+ * cloth binding with gilt bands. The title shows once the spine is wide
+ * enough to read (zoomed in, or a thick book).
+ */
+function SpineView({ s, scale, left, top, row, onHold }: { s: Spine; scale: number; left: number; top: number; row: number; onHold: Hold }) {
   const { fonts } = useTheme();
   const w = s.w * scale;
   const h = s.h * scale;
   // Spine title: capped by the spine's thickness, and small enough that its longest word
   // fits the spine's length (up to about 0.95 em per letter, wide theme fonts included), so words are never split.
   const longest = Math.max(1, ...spineTitle(s.book.title).split(/\s+/).map((x) => x.length));
-  const spineSize = Math.max(5, Math.min(w >= 30 ? w * 0.36 : w * 0.52, 13, (h * 0.78 - 12) / (longest * 0.95)));
+  const spineSize = Math.min(w * 0.62, 13, (h * 0.84 - 8) / (longest * 0.95));
   const cover = s.book.cover_url;
   return (
     <Press
@@ -43,24 +49,22 @@ function SpineView({ s, scale, legible, left, top, row, onHold }: { s: Spine; sc
       accessibilityHint="Opens the book. Touch and hold to read its label."
       onPress={() => router.push({ pathname: '/book/[id]', params: { id: s.book.id } })}
       {...holdProps(s.book, s.saga, row, onHold)}
-      style={{ position: 'absolute', left, top, width: w, height: h, backgroundColor: s.bind.bg, borderTopLeftRadius: Math.max(1, scale * 1.2), borderTopRightRadius: Math.max(1, scale * 1.2), overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 2 * scale, shadowOffset: { width: scale, height: 0 } }}
+      style={{ position: 'absolute', left, top, width: w, height: h, backgroundColor: s.bind.bg, borderTopLeftRadius: Math.min(2, scale * 0.6), borderTopRightRadius: Math.min(2, scale * 0.6), overflow: 'hidden' }}
     >
       {cover ? (
+        <Image source={{ uri: cover }} style={{ position: 'absolute', inset: 0 }} contentFit="fill" recyclingKey={s.book.id} />
+      ) : (
         <>
-          {/* The cover's left edge stretched along the spine gives each book its own colours and art. */}
-          {/* Blurred, so the cover's own printed words don't show through behind the spine title. */}
-          <Image source={{ uri: cover }} blurRadius={Math.max(4, w * 0.35)} style={{ position: 'absolute', top: 0, left: -h * 0.04, width: h * 0.66, height: h }} contentFit="cover" recyclingKey={s.book.id} />
-          <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(16,13,11,0.34)' }} />
+          <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.07, height: Math.max(0.75, h * 0.012), backgroundColor: GILT.gold }} />
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: h * 0.07, height: Math.max(0.75, h * 0.012), backgroundColor: GILT.gold }} />
         </>
-      ) : null}
-      <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0.02)', 'rgba(0,0,0,0.6)']} locations={[0, 0.3, 0.6, 1]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ position: 'absolute', inset: 0 }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.06, height: Math.max(1, scale * 0.9), backgroundColor: GILT.gold }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.06 + scale * 2, height: Math.max(0.5, scale * 0.45), backgroundColor: GILT.gold, opacity: 0.7 }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: h * 0.06, height: Math.max(1, scale * 0.9), backgroundColor: GILT.gold }} />
-      {legible && spineSize >= 7 ? (
-        <View style={{ position: 'absolute', width: h * 0.78, height: w * 0.9, left: (w - h * 0.78) / 2, top: (h - w * 0.9) / 2, transform: [{ rotate: '-90deg' }], alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ backgroundColor: cover ? 'rgba(16,13,11,0.62)' : 'transparent', paddingHorizontal: 3, borderRadius: 2, maxWidth: '100%' }}>
-            <Text numberOfLines={w >= 30 ? 2 : 1} style={{ fontFamily: fonts.serifBold, fontSize: spineSize, lineHeight: Math.round(spineSize * 1.12), color: cover ? GILT.champagne : s.bind.ink, letterSpacing: 0.2, textAlign: 'center' }}>
+      )}
+      {/* A rounded spine: dark at the edges, a soft highlight a third of the way across. */}
+      <LinearGradient colors={['rgba(0,0,0,0.5)', 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.45)']} locations={[0, 0.3, 0.62, 1]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ position: 'absolute', inset: 0 }} />
+      {w >= 10 && spineSize >= 6.5 ? (
+        <View style={{ position: 'absolute', width: h * 0.86, height: w, left: (w - h * 0.86) / 2, top: (h - w) / 2, transform: [{ rotate: '-90deg' }], alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ backgroundColor: cover ? 'rgba(16,13,11,0.66)' : 'transparent', paddingHorizontal: 2, borderRadius: 1.5, maxWidth: '100%' }}>
+            <Text numberOfLines={1} style={{ fontFamily: fonts.serifBold, fontSize: spineSize, lineHeight: Math.round(spineSize * 1.15), color: cover ? GILT.champagne : s.bind.ink, letterSpacing: 0.2, textAlign: 'center' }}>
               {spineTitle(s.book.title)}
             </Text>
           </View>
@@ -168,7 +172,6 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
     left = close ? scene.x0 - (width / scale - bay) / 2 : 0;
     viewH = ((close ? shelfBottom : scene.h) - top) * scale;
   }
-  const legible = 12 * scale >= 16;
 
   const room = (
     <View style={{ width, height: viewH, overflow: 'hidden' }}>
@@ -184,7 +187,7 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
                 <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.38)']} style={{ position: 'absolute', left: (scene.x0 + 1) * scale, top: rowTop * scale, width: (bay - 2) * scale, height: (floor - rowTop) * scale }} />
               ) : null}
               {r.spines.map((s) => (
-                <SpineView key={s.book.id} s={s} scale={scale} legible={legible} left={(scene.x0 + 2 + s.x) * scale} top={floor * scale - s.h * scale} row={ri} onHold={onHold} />
+                <SpineView key={s.book.id} s={s} scale={scale} left={(scene.x0 + 2 + s.x) * scale} top={floor * scale - s.h * scale} row={ri} onHold={onHold} />
               ))}
               {r.face ? <FaceOut book={r.face.book} w={r.face.w * scale} h={r.face.h * scale} left={(scene.x1 - 3 - r.face.w) * scale} top={floor * scale - r.face.h * scale} row={ri} onHold={onHold} /> : null}
             </View>

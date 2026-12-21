@@ -19,14 +19,14 @@ export const REF_BAY = 380;
 export const unit = (s: Scene) => (s.x1 - s.x0) / REF_BAY;
 
 export const SCENES: Record<LibraryScene, Scene> = {
-  minimalist: scene('Minimalist', require('@/assets/images/libraries/minimalist.jpg'), true, '185,144,105', [234, 1020], [219, 335, 466, 594, 717, 832, 959]),
-  fantasy: scene('Fantasy', require('@/assets/images/libraries/fantasy.jpg'), false, '114,74,77', [259, 1008], [208, 333, 460, 584, 708, 830, 951]),
-  cottagecore: scene('Cottagecore', require('@/assets/images/libraries/cottagecore.jpg'), false, '105,65,39', [259, 1008], [252, 360, 468, 576, 684, 791, 904]),
-  scifi: scene('Sci-Fi', require('@/assets/images/libraries/scifi.jpg'), false, '40,44,50', [234, 1058], [206, 332, 459, 583, 706, 826, 945]),
-  gothic: scene('Romantic Gothic', require('@/assets/images/libraries/gothic.jpg'), false, '91,47,40', [259, 1008], [207, 319, 436, 555, 672, 788, 903]),
-  steampunk: scene('Steampunk', require('@/assets/images/libraries/steampunk.jpg'), false, '113,57,34', [246, 1008], [203, 320, 438, 553, 669, 786, 903]),
-  coastal: scene('Coastal', require('@/assets/images/libraries/coastal.jpg'), true, '178,136,107', [246, 1070], [203, 314, 432, 547, 660, 775, 890]),
-  dystopian: scene('Dystopian', require('@/assets/images/libraries/dystopian.jpg'), false, '79,60,43', [184, 982], [201, 306, 420, 532, 646, 756, 862]),
+  minimalist: scene('Minimalist', require('@/assets/images/libraries/minimalist.jpg'), true, '185,144,105', [226, 1028], [219, 335, 466, 594, 717, 832, 959]),
+  fantasy: scene('Fantasy', require('@/assets/images/libraries/fantasy.jpg'), false, '114,74,77', [234, 1010], [208, 333, 460, 584, 708, 830, 951]),
+  cottagecore: scene('Cottagecore', require('@/assets/images/libraries/cottagecore.jpg'), false, '105,65,39', [322, 1050], [252, 360, 468, 576, 684, 791, 904]),
+  scifi: scene('Sci-Fi', require('@/assets/images/libraries/scifi.jpg'), false, '40,44,50', [236, 1056], [206, 332, 459, 583, 706, 826, 945]),
+  gothic: scene('Romantic Gothic', require('@/assets/images/libraries/gothic.jpg'), false, '91,47,40', [260, 1010], [207, 319, 436, 555, 672, 788, 903]),
+  steampunk: scene('Steampunk', require('@/assets/images/libraries/steampunk.jpg'), false, '113,57,34', [240, 1022], [203, 320, 438, 553, 669, 786, 903]),
+  coastal: scene('Coastal', require('@/assets/images/libraries/coastal.jpg'), true, '178,136,107', [228, 1018], [203, 314, 432, 547, 660, 775, 890]),
+  dystopian: scene('Dystopian', require('@/assets/images/libraries/dystopian.jpg'), false, '79,60,43', [262, 980], [201, 306, 420, 532, 646, 756, 862]),
 };
 export const SCENE_IDS = Object.keys(SCENES) as LibraryScene[];
 /** Rooms every reader has without unlocking (the free themes' rooms). */
