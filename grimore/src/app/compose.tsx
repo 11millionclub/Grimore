@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReviewTagPicker } from '@/components/review-tags';
 import { Toggle } from '@/components/switch';
 import { BookOpenIcon, CaretRightIcon, EyeSlashIcon, FeatherIcon, QuotesIcon, StarIcon, type IconProps } from '@/components/icons';
-import { Btn, Cover, Press, Text, toast } from '@/components/ui';
+import { Btn, Cover, Press, Text, toast, StarInput } from '@/components/ui';
 import { useMyId } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { myCommunities } from '@/services/communities';
@@ -15,7 +15,6 @@ import { refreshLibrary } from '@/lib/query-client';
 import { listByStatus, saveEntry, statusPatch } from '@/services/library';
 import { createPost, upsertReview } from '@/services/social';
 import { radius, spacing, useTheme } from '@/theme';
-import { STAR_STEPS } from '@/utils/ratings';
 
 /**
  * Reviews are public. Posts and quotes only live inside a community, so
@@ -139,11 +138,7 @@ export default function Compose() {
 
         {kind === 'review' ? (
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: spacing.lg }}>
-            {STAR_STEPS.map((i) => (
-              <Press key={i} accessibilityLabel={`${i} stars`} onPress={() => setStars(i)} style={{ padding: 3 }}>
-                <StarIcon size={32} weight="fill" color={i <= stars ? colors.gold : colors.surface3} />
-              </Press>
-            ))}
+            <StarInput value={stars} onChange={setStars} />
           </View>
         ) : null}
         <TextInput

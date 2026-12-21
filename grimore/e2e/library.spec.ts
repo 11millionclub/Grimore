@@ -50,9 +50,12 @@ test.describe('@mock library', () => {
   test('rating an unread book files it under Finished', async ({ page }) => {
     await page.goto('/book/b4'); // on the wishlist
     await page.getByRole('button', { name: /^Shelf: TBR/ }).waitFor();
+    // One tap is half of the star, the second tap the whole star.
     await page.getByLabel('6 stars').click();
     await expect(page.getByText('Rated and moved to Finished')).toBeVisible();
-    expect(writes.at(-1)?.body).toMatchObject({ rating: 6, status: 'read' });
+    await page.getByLabel('6 stars').click();
+    await expect.poll(() => writes.at(-1)?.body).toMatchObject({ rating: 6 });
+    expect(writes.some((w) => (w.body as { status?: string } | null)?.status === 'read')).toBe(true);
   });
 
   test('spice is saved, and tapping the same level clears it', async ({ page }) => {

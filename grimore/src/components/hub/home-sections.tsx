@@ -120,7 +120,7 @@ export function ReadingSections() {
             </Text>
           </View>
         </Press>
-        <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.base, justifyContent: 'space-between', gap: spacing.sm }}>
+        <Press testID="streak-card" accessibilityLabel={`Reading streak: ${streak.data?.current ?? 0} days. Open your reading log`} onPress={() => router.push('/reading-log')} style={{ flex: 1, backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.base, justifyContent: 'space-between', gap: spacing.sm }}>
           <FireIcon size={22} weight="fill" color={colors.accent} />
           <View>
             <Text style={{ fontFamily: fonts.bold, fontSize: 22, lineHeight: 24 }}>
@@ -130,7 +130,7 @@ export function ReadingSections() {
               reading in a row
             </Text>
           </View>
-        </View>
+        </Press>
       </View>
 
       {hangman ? (

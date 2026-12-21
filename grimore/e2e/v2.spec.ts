@@ -16,24 +16,26 @@ test.describe('@mock V2 design specification', () => {
     }
   });
 
-  test('themes live in Customize: no checkbox, no Academia, equal tiles', async ({ page }) => {
+  test('themes live in Customize: no checkbox, no Academia, equal rows', async ({ page }) => {
     await page.goto('/app-theme');
     await expect(page).toHaveURL(/corner\/edit/);
     await expect(page.getByTestId('theme-picker')).toBeVisible();
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     await expect(page.getByRole('switch')).toHaveCount(0);
     await expect(page.getByText(/Academia/)).toHaveCount(0);
-    const ids = ['minimalist-light', 'fantasy-dark', 'coastal-light', 'steampunk-dark', 'dystopian-dark'];
+    const ids = ['minimalist', 'fantasy', 'coastal', 'steampunk', 'dystopian'];
     const sizes = [];
     for (const id of ids) sizes.push(await page.getByTestId(`theme-${id}`).boundingBox());
     const w = sizes.map((b) => Math.round(b!.width));
     const h = sizes.map((b) => Math.round(b!.height));
     expect(new Set(w).size).toBe(1);
     expect(new Set(h).size).toBe(1);
-    // Single themes have one tile each.
-    await expect(page.getByTestId('theme-coastal-dark')).toHaveCount(0);
-    await expect(page.getByTestId('theme-dystopian-light')).toHaveCount(0);
-    await expect(page.getByTestId('theme-steampunk-light')).toHaveCount(0);
+    // The preview says what changes, and themes with one version hide the Light / Dark switch.
+    await expect(page.getByTestId('theme-current').getByText('Library room')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Dark', exact: true })).toBeVisible();
+    await page.getByTestId('theme-dystopian').click();
+    await expect(page.getByTestId('theme-single-mode')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Dark', exact: true })).toHaveCount(0);
   });
 
   test('every screen gets the theme header, and the library opens zoomed out', async ({ page }) => {

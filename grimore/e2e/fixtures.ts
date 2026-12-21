@@ -313,6 +313,10 @@ function rows(path: string, q: URLSearchParams, single: boolean, opts: MockOptio
   switch (path) {
     case 'rpc/get_today_games':
       return todayGames();
+    case 'reading_sessions':
+      return [{ id: 's1', pages_read: 30, created_at: new Date(now - 86400e3).toISOString(), note: null, user_book_id: entries[0]?.id ?? 'e0', user_book: { book: entries[0]?.book ?? BOOKS[0] } }];
+    case 'reviews':
+      return single ? null : [];
     case 'rpc/get_reading_streak':
       return { current: 6, longest: 12, today_pages: 24, daily_goal: 30, week: [] };
     case 'rpc/get_game_leaderboard':

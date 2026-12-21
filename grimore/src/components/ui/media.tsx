@@ -8,6 +8,7 @@ import { radius, useTheme } from '@/theme';
 import { avatarSvg, decodeAvatar } from '@/utils/avatar';
 import { MAX_STARS, STAR_STEPS } from '@/utils/ratings';
 
+import { Press } from './press';
 import { Text } from './text';
 
 /** Book cover. A 4px radius: covers are physical objects. Falls back to a typeset jacket. */
@@ -104,12 +105,45 @@ export function Avatar({ uri, name, size = 36, ring }: { uri?: string | null; na
   );
 }
 
-export function Stars({ value, size = 12 }: { value: number; size?: number }) {
+/** One star, empty, half or full: the gold copy is clipped to the filled part. */
+export function StarGlyph({ fill, size, color, empty }: { fill: 0 | 0.5 | 1; size: number; color?: string; empty?: string }) {
   const { colors } = useTheme();
   return (
-    <View accessible accessibilityLabel={`${value} out of ${MAX_STARS} stars`} style={{ flexDirection: 'row', gap: 2 }}>
+    <View style={{ width: size, height: size }}>
+      <StarIcon size={size} weight="fill" color={empty ?? colors.surface3} />
+      {fill ? (
+        <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: fill === 1 ? size : size / 2, overflow: 'hidden' }}>
+          <StarIcon size={size} weight="fill" color={color ?? colors.gold} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const fillOf = (value: number, i: number): 0 | 0.5 | 1 => (value >= i ? 1 : value >= i - 0.5 ? 0.5 : 0);
+
+export function Stars({ value, size = 12 }: { value: number; size?: number }) {
+  const v = Math.round(value * 2) / 2;
+  return (
+    <View accessible accessibilityLabel={`${v} out of ${MAX_STARS} stars`} style={{ flexDirection: 'row', gap: 2 }}>
       {STAR_STEPS.map((i) => (
-        <StarIcon key={i} size={size} weight="fill" color={i <= Math.round(value) ? colors.gold : colors.surface3} />
+        <StarGlyph key={i} size={size} fill={fillOf(v, i)} />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Tap a star for half of it, tap it again (or double-tap) for the whole star.
+ * Tapping a full star goes back to half, so every half step is reachable.
+ */
+export function StarInput({ value, onChange, size = 32, gap = 4 }: { value: number; onChange: (v: number) => void; size?: number; gap?: number }) {
+  return (
+    <View accessibilityRole="adjustable" accessibilityLabel={`Rating, ${value} of ${MAX_STARS}`} style={{ flexDirection: 'row', gap }}>
+      {STAR_STEPS.map((i) => (
+        <Press key={i} testID={`star-${i}`} accessibilityLabel={`${i} stars`} onPress={() => onChange(value === i - 0.5 ? i : i - 0.5)} style={{ padding: 3 }}>
+          <StarGlyph size={size} fill={fillOf(value, i)} />
+        </Press>
       ))}
     </View>
   );

@@ -422,3 +422,44 @@ export async function listWholeLibrary(userId: string, max = 20_000): Promise<Li
   }
   return out;
 }
+
+/** A reading session in the log, with its book. Days are UTC dates, as the streak counts them. */
+export type LoggedSession = { id: string; pages: number; day: string; note: string | null; userBookId: string; book: { id: string; title: string; cover_url: string | null } };
+
+/** Your reading sessions since `since` (a UTC date key), newest first. */
+export async function listSessionsSince(userId: string, since: string): Promise<LoggedSession[]> {
+  const rows = unwrap(
+    await supabase
+      .from('reading_sessions')
+      .select('id, pages_read, created_at, note, user_book_id, user_book:user_books!inner(book:books!user_books_book_id_fkey!inner(id, title, cover_url))')
+      .eq('user_id', userId)
+      .gte('created_at', `${since}T00:00:00Z`)
+      .order('created_at', { ascending: false })
+      .limit(500),
+  ) as unknown as { id: string; pages_read: number | null; created_at: string; note: string | null; user_book_id: string; user_book: { book: LoggedSession['book'] } }[];
+  return rows.map((r) => ({ id: r.id, pages: r.pages_read ?? 0, day: r.created_at.slice(0, 10), note: r.note, userBookId: r.user_book_id, book: r.user_book.book }));
+}
+
+/** Pages read on an earlier day you forgot to log: counts for the streak on that day. */
+export const MAX_BACKFILL_DAYS = 7;
+export async function addPastReading(userId: string, userBookId: string, day: string, pages: number) {
+  const at = `${day}T12:00:00Z`;
+  unwrap(await supabase.from('reading_sessions').insert({ user_id: userId, user_book_id: userBookId, pages_read: Math.max(1, Math.min(2000, Math.round(pages))), started_at: at, ended_at: at, created_at: at, note: 'Added later' }));
+}
+
+export async function deleteSession(id: string) {
+  unwrap(await supabase.from('reading_sessions').delete().eq('id', id));
+}
+
+/** Books with a start or finish date, for the book calendar. */
+export async function listDatedBooks(userId: string): Promise<import('@/utils/book-calendar').DatedBook[]> {
+  const rows = unwrap(
+    await supabase
+      .from('user_books')
+      .select('id, status, started_on, finished_on, book:books!user_books_book_id_fkey!inner(id, title, cover_url)')
+      .eq('user_id', userId)
+      .or('started_on.not.is.null,finished_on.not.is.null')
+      .limit(2000),
+  ) as unknown as { id: string; status: string; started_on: string | null; finished_on: string | null; book: { id: string; title: string; cover_url: string | null } }[];
+  return rows.map((r) => ({ id: r.book.id, title: r.book.title, cover: r.book.cover_url, start: r.started_on, finish: r.finished_on, reading: r.status === 'reading' }));
+}

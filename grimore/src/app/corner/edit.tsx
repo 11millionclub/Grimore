@@ -168,7 +168,7 @@ export default function EditCorner() {
             ['frames', 'Frame'],
             ['shelf', 'Shelf'],
             ['name', 'Name style'],
-            ['blocks', 'Blocks'],
+            ['blocks', 'Profile sections'],
           ] as [Tab, string][]
         ).map(([id, label]) => (
           <Press key={id} onPress={() => setTab(id)} style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.full, justifyContent: 'center', backgroundColor: tab === id ? colors.ink : colors.surface2 }}>
@@ -242,12 +242,15 @@ export default function EditCorner() {
         ) : null}
         {tab === 'blocks' ? (
           <View style={{ gap: spacing.base }}>
+            <Text variant="callout" tone="muted">
+              Choose what visitors see on the My Grimore tab of your profile, and in which order. Your status and soundtrack appear at the top.
+            </Text>
             <Field icon={<PencilSimpleIcon size={16} color={colors.muted} />} label="Status" value={d.status_text} onChange={(v) => set({ status_text: v })} placeholder="Reading on the balcony, with tea" />
             <Field icon={<MusicNotesIcon size={16} color={colors.muted} />} label="Listening to" value={d.song} onChange={(v) => set({ song: v })} placeholder="Artist · Track" />
             <View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.sm }}>
                 <Text variant="small" tone="muted" style={{ fontFamily: fonts.semibold, flex: 1 }}>
-                  Tick the blocks to show · arrows reorder them
+                  Tick the sections to show · arrows reorder them
                 </Text>
                 <Text variant="caption" tone="faint">
                   {d.widgets.length} of {ALL_WIDGETS.length}
@@ -294,7 +297,7 @@ export default function EditCorner() {
               </View>
             </View>
             <Text variant="caption" tone="faint" align="center">
-              All blocks are free.
+              All sections are free.
             </Text>
           </View>
         ) : null}

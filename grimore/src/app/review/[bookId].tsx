@@ -5,8 +5,8 @@ import { TextInput, View } from 'react-native';
 
 import { ReviewTagPicker } from '@/components/review-tags';
 import { Toggle } from '@/components/switch';
-import { PepperIcon, StarIcon, TrashIcon } from '@/components/icons';
-import { Btn, Cover, Press, Screen, Text, toast } from '@/components/ui';
+import { EyeSlashIcon, PepperIcon, TrashIcon } from '@/components/icons';
+import { Btn, Cover, Press, Screen, Text, toast, StarInput } from '@/components/ui';
 import { useMyId } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { refreshLibrary } from '@/lib/query-client';
@@ -14,7 +14,7 @@ import { getBook } from '@/services/catalogue';
 import { getEntry, saveEntry, statusPatch } from '@/services/library';
 import { deleteItem, getMyReview, upsertReview } from '@/services/social';
 import { radius, spacing, useTheme } from '@/theme';
-import { SPICE_LABELS, SPICE_STEPS, STAR_STEPS } from '@/utils/ratings';
+import { SPICE_LABELS, SPICE_STEPS } from '@/utils/ratings';
 
 export default function WriteReview() {
   const { bookId } = useLocalSearchParams<{ bookId: string }>();
@@ -105,11 +105,7 @@ export default function WriteReview() {
           </View>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: spacing.xl }}>
-          {STAR_STEPS.map((i) => (
-            <Press key={i} accessibilityLabel={`${i} stars`} onPress={() => setStars(i)} style={{ padding: 3 }}>
-              <StarIcon size={32} weight="fill" color={i <= stars ? colors.gold : colors.surface3} />
-            </Press>
-          ))}
+          <StarInput value={stars} onChange={setStars} />
         </View>
         <View style={{ alignItems: 'center', marginTop: spacing.md, gap: 4 }}>
           <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -122,6 +118,16 @@ export default function WriteReview() {
           <Text variant="caption" tone="muted">
             {SPICE_LABELS[spice]}
           </Text>
+        </View>
+        <View testID="spoiler-row" style={{ marginTop: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.card, paddingHorizontal: spacing.base, minHeight: 56 }}>
+          <EyeSlashIcon size={20} color={spoiler ? colors.accent : colors.muted} />
+          <View style={{ flex: 1, paddingVertical: spacing.sm }}>
+            <Text>Contains spoilers</Text>
+            <Text variant="caption" tone="muted">
+              Readers see a warning and tap to reveal
+            </Text>
+          </View>
+          <Toggle value={spoiler} onChange={setSpoiler} label="Contains spoilers" />
         </View>
         <TextInput
           value={headline}
@@ -144,10 +150,6 @@ export default function WriteReview() {
         />
         <View style={{ marginTop: spacing.base }}>
           <ReviewTagPicker value={tags} onChange={setTags} />
-        </View>
-        <View style={{ marginTop: spacing.base, flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.card, paddingHorizontal: spacing.base, height: 56 }}>
-          <Text style={{ flex: 1 }}>Contains spoilers</Text>
-          <Toggle value={spoiler} onChange={setSpoiler} label="Contains spoilers" />
         </View>
         {mine.data ? (
           <Btn

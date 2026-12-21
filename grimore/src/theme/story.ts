@@ -3,7 +3,7 @@ import { contrast } from './contrast';
 
 const best = (bg: string, options: string[]) => [...options].sort((a, b) => contrast(b, bg) - contrast(a, bg))[0];
 
-/** A full-bleed colour field for a Readers Codex slide: background, text and highlight. */
+/** A full-bleed colour field for a Bookfolio slide: background, text and highlight. */
 export type StoryField = { bg: string; fg: string; hi: string };
 
 /**

@@ -101,7 +101,7 @@ function slides(d: WrappedData, house: { id: HouseId; points: number } | null, F
       <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: spacing.xxl }}>
         <R>
           <Text style={{ fontFamily: fonts.semibold, fontSize: 17 }} color={open.fg}>
-            {month ? 'Your Readers Codex for' : 'Readers Codex'}
+            {month ? 'Your Bookfolio for' : 'Bookfolio'}
           </Text>
         </R>
         <R i={1}>
@@ -334,7 +334,7 @@ function slides(d: WrappedData, house: { id: HouseId; points: number } | null, F
 /** Turns a captured image into something to share or save: share sheet on phones, Web Share or a download on the web. */
 async function shareStory(uri: string, name: string, mode: 'share' | 'download') {
   if (Platform.OS !== 'web') {
-    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Share your Readers Codex', UTI: 'public.png' });
+    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Share your Bookfolio', UTI: 'public.png' });
     else toast('Sharing is not available here');
     return;
   }
@@ -342,7 +342,7 @@ async function shareStory(uri: string, name: string, mode: 'share' | 'download')
   const file = new File([blob], `${name}.png`, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (mode === 'share' && nav.share && nav.canShare?.({ files: [file] })) {
-    await nav.share({ files: [file], title: 'My Readers Codex', text: SITE });
+    await nav.share({ files: [file], title: 'My Bookfolio', text: SITE });
     return;
   }
   const a = document.createElement('a');
@@ -489,7 +489,7 @@ export default function Wrapped() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Avatar uri={p?.avatar_url} name={p?.display_name} size={28} />
           <Text style={{ fontFamily: fonts.semibold, fontSize: 13 }} color={fg}>
-            Readers Codex
+            Bookfolio
           </Text>
         </View>
         <Press onPress={() => router.back()} accessibilityLabel="Close" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -547,7 +547,7 @@ export default function Wrapped() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                   <Avatar uri={p?.avatar_url} name={p?.display_name} size={22} />
                   <Text style={{ fontFamily: fonts.semibold, fontSize: 12 }} color={card.field.fg}>
-                    Readers Codex · {d?.label}
+                    Bookfolio · {d?.label}
                   </Text>
                 </View>
                 <View style={{ flex: 1 }}>{card.body}</View>
