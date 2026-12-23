@@ -1,11 +1,11 @@
 /// <reference types="node" />
 /**
- * Screenshots of every library room with books on the shelves, zoomed out
- * and zoomed in, for review (PR and docs), against the mock backend.
+ * Screenshots of every library room with books on the shelves, zoomed out,
+ * zoomed in, and close enough to read the spines, for review (PR and docs), against the mock backend.
  *
  *   npx playwright test e2e/audit/shelves-shots.spec.ts --project=audit
  *
- * Writes docs/shelves/<room>-<room|close>.jpg.
+ * Writes docs/shelves/<room>-<room|close|spines>.jpg.
  */
 import { expect, test } from '@playwright/test';
 import path from 'node:path';
@@ -38,5 +38,8 @@ test.describe('@audit shelves screenshots', () => {
       await zoom.click();
       await page.waitForTimeout(1500);
       await page.screenshot({ path: path.join(OUT, `${room}-close.jpg`), type: 'jpeg', quality: 70 });
+      await zoom.click();
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: path.join(OUT, `${room}-spines.jpg`), type: 'jpeg', quality: 70 });
     });
 });

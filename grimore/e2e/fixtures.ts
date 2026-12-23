@@ -265,6 +265,20 @@ const feed = [
 type MockOptions = { newReader?: boolean; /** Real-looking covers and a fuller library, for screenshots. */ covers?: boolean; /** Library room shown on My Grimore. */ library?: string; /** Saved My Grimore look overrides. */ corner?: Record<string, unknown> };
 
 /** Invented sagas and stand-alones to fill the shelves in screenshot runs. */
+/** Spine palettes like the Edge Function makes them (cover colour, title ink, accent). */
+const SPINES = [
+  { v: 1, bg: '#341714', ink: '#f4eee2', accent: '#c9a24a' },
+  { v: 1, bg: '#1c173b', ink: '#f4eee2', accent: '#1a75b7' },
+  { v: 1, bg: '#71b8dd', ink: '#1a1714', accent: '#ed9815' },
+  { v: 1, bg: '#cbd1db', ink: '#0d1015', accent: '#0d1015' },
+  { v: 1, bg: '#7a1f2b', ink: '#f4eee2', accent: '#e8c27a' },
+  { v: 1, bg: '#e9dcc3', ink: '#3a2a1a', accent: '#8a3b2a' },
+  { v: 1, bg: '#1f3d2e', ink: '#e9e2c8', accent: '#d9b866' },
+  { v: 1, bg: '#f2c14e', ink: '#1a1714', accent: '#2a4d7a' },
+  { v: 1, bg: '#242424', ink: '#f4eee2', accent: '#c0392b' },
+  { v: 1, bg: '#d96c8a', ink: '#1a1714', accent: '#3b1f4a' },
+];
+
 const EXTRA = [
   ['The Ashen Crown (The Ember Throne, #1)', 'Mara Vell'],
   ['A Court of Cinders (The Ember Throne, #2)', 'Mara Vell'],
@@ -431,6 +445,11 @@ function rows(path: string, q: URLSearchParams, single: boolean, opts: MockOptio
     case 'reading_goals':
       return single ? { id: 'g', target_books: 40, year: new Date().getFullYear() } : [];
     case 'books': {
+      // Spine colours (what the spine-colors Edge Function stores), for the books on the shelf.
+      if ((q.get('select') ?? '').includes('spine')) {
+        const ids = (q.get('id') ?? '').replace(/^in\.\(|\)$/g, '').split(',').filter(Boolean);
+        return ids.map((id, i) => ({ id, cover_url: 'x', spine: SPINES[(id.length * 7 + i * 5) % SPINES.length] }));
+      }
       const id = (q.get('id')?.startsWith('eq.') ? q.get('id')!.slice(3) : '');
       const list = id ? BOOKS.filter((b) => b.id === id) : BOOKS;
       const detail = (b: (typeof BOOKS)[number]) => ({ ...b, description: b.id === 'b3' ? 'A city goes blind.' : null, subtitle: null, primary_genre_id: 1 });

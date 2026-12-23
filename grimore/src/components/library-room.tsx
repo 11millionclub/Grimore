@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { CaretLeftIcon, CaretRightIcon, LockSimpleIcon, MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
 import { GILT, radius, spacing, useTheme } from '@/theme';
-import { spineTitle } from '@/utils/sagas';
+import { loadSpines, type SpineColors } from '@/services/spines';
+import { hash, spineTitle } from '@/utils/sagas';
 import { SCENES, type LibraryScene } from './library-scenes';
 
 import { pack, type ShelfBook, type Spine } from './library-pack';
@@ -27,48 +29,78 @@ const holdProps = (book: ShelfBook, saga: string | undefined, row: number, onHol
   onHoverOut: () => onHold(null),
 });
 
+/** Text laid along a stretch of the spine, from `from` to `to` (px from the top), reading bottom to top. */
+function SpineText({ w, from, to, children, size, color, font, upper }: { w: number; from: number; to: number; children: string; size: number; color: string; font: string; upper?: boolean }) {
+  const len = to - from;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', width: len, height: w, left: (w - len) / 2, top: (from + to) / 2 - w / 2, transform: [{ rotate: '-90deg' }], alignItems: 'center', justifyContent: 'center' }}>
+      <Text numberOfLines={1} style={{ fontFamily: font, fontSize: size, lineHeight: Math.round(size * 1.15), color, letterSpacing: upper ? size * 0.08 : 0.2, textAlign: 'center', textTransform: upper ? 'uppercase' : 'none', maxWidth: '100%' }}>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
 /**
- * One book on the shelf, as thick as its page count. With a cover, the
- * cover squeezed into the spine gives each book its own colours and bands,
- * the way a real spine carries the cover's design; without one it gets a
- * cloth binding with gilt bands. The title shows once the spine is wide
- * enough to read (zoomed in, or a thick book).
+ * One book on the shelf, drawn as a spine: as thick as its page count, in
+ * the colours of its cover (read once by the spine-colors Edge Function),
+ * with the title along it and the author's surname at the foot, in one of
+ * three spine designs. Until the colours are known, or without a cover, it
+ * gets a cloth binding. Titles show once the spine is wide enough to read.
  */
-function SpineView({ s, scale, left, top, row, onHold }: { s: Spine; scale: number; left: number; top: number; row: number; onHold: Hold }) {
+function SpineView({ s, colors, scale, left, top, row, onHold }: { s: Spine; colors?: SpineColors; scale: number; left: number; top: number; row: number; onHold: Hold }) {
   const { fonts } = useTheme();
   const w = s.w * scale;
   const h = s.h * scale;
-  // Spine title: capped by the spine's thickness, and small enough that its longest word
-  // fits the spine's length (up to about 0.95 em per letter, wide theme fonts included), so words are never split.
-  const longest = Math.max(1, ...spineTitle(s.book.title).split(/\s+/).map((x) => x.length));
-  const spineSize = Math.min(w * 0.62, 13, (h * 0.84 - 8) / (longest * 0.95));
-  const cover = s.book.cover_url;
+  const bg = colors?.bg ?? s.bind.bg;
+  const ink = colors?.ink ?? s.bind.ink;
+  const accent = colors?.accent ?? s.bind.ink;
+  const design = hash(s.book.id + 'spine') % 3;
+  const title = spineTitle(s.book.title);
+  const surname = (s.book.authors ?? '').split(',')[0].trim().split(/\s+/).pop() ?? '';
+  const band = Math.max(0.75, h * 0.012);
+  const upper = design === 1;
+  const font = upper ? fonts.semibold : fonts.serifBold;
+  // Where the title runs: between the bands, or above the author block.
+  const foot = design === 1 ? h * 0.16 : h * 0.2;
+  const tFrom = design === 2 ? h * 0.13 : h * 0.09;
+  const tTo = h - foot;
+  // The whole title on one line along the spine (about 0.62 em a letter in a serif, 0.8 in spaced capitals), so it is never cut.
+  const size = Math.min(w * 0.6, 13, (tTo - tFrom - 4) / Math.max(4, title.length * (upper ? 0.8 : 0.62)));
+  const showTitle = w >= 8 && size >= 5.5;
+  const aFrom = design === 1 ? h - foot : h - foot + 2;
+  const aTo = design === 2 ? h * 0.9 : h * 0.93;
+  const aSize = Math.min(w * 0.42, 9, (aTo - aFrom - 3) / Math.max(3, surname.length * 0.8));
   return (
     <Press
-      accessibilityLabel={`${spineTitle(s.book.title)}${s.saga !== s.book.title ? `, ${s.saga}` : ''}`}
+      accessibilityLabel={`${title}${s.saga !== s.book.title ? `, ${s.saga}` : ''}`}
       accessibilityHint="Opens the book. Touch and hold to read its label."
       onPress={() => router.push({ pathname: '/book/[id]', params: { id: s.book.id } })}
       {...holdProps(s.book, s.saga, row, onHold)}
-      style={{ position: 'absolute', left, top, width: w, height: h, backgroundColor: s.bind.bg, borderTopLeftRadius: Math.min(2, scale * 0.6), borderTopRightRadius: Math.min(2, scale * 0.6), overflow: 'hidden' }}
+      style={{ position: 'absolute', left, top, width: w, height: h, backgroundColor: bg, borderTopLeftRadius: Math.min(2, scale * 0.6), borderTopRightRadius: Math.min(2, scale * 0.6), overflow: 'hidden' }}
     >
-      {cover ? (
-        <Image source={{ uri: cover }} style={{ position: 'absolute', inset: 0 }} contentFit="fill" recyclingKey={s.book.id} />
+      {design === 0 ? (
+        <>
+          <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.05, height: band, backgroundColor: accent }} />
+          <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.05 + band * 2, height: band * 0.6, backgroundColor: accent, opacity: 0.8 }} />
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: h * 0.05 + band * 2, height: band * 0.6, backgroundColor: accent, opacity: 0.8 }} />
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: h * 0.05, height: band, backgroundColor: accent }} />
+        </>
+      ) : design === 1 ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: foot, backgroundColor: accent }} />
       ) : (
         <>
-          <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.07, height: Math.max(0.75, h * 0.012), backgroundColor: GILT.gold }} />
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: h * 0.07, height: Math.max(0.75, h * 0.012), backgroundColor: GILT.gold }} />
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: h * 0.1, backgroundColor: accent }} />
+          <View style={{ position: 'absolute', left: w / 2 - Math.max(1, w * 0.14), bottom: h * 0.06, width: Math.max(2, w * 0.28), height: Math.max(2, w * 0.28), borderRadius: w, backgroundColor: accent }} />
         </>
       )}
-      {/* A rounded spine: dark at the edges, a soft highlight a third of the way across. */}
-      <LinearGradient colors={['rgba(0,0,0,0.5)', 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.45)']} locations={[0, 0.3, 0.62, 1]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ position: 'absolute', inset: 0 }} />
-      {w >= 10 && spineSize >= 6.5 ? (
-        <View style={{ position: 'absolute', width: h * 0.86, height: w, left: (w - h * 0.86) / 2, top: (h - w) / 2, transform: [{ rotate: '-90deg' }], alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ backgroundColor: cover ? 'rgba(16,13,11,0.66)' : 'transparent', paddingHorizontal: 2, borderRadius: 1.5, maxWidth: '100%' }}>
-            <Text numberOfLines={1} style={{ fontFamily: fonts.serifBold, fontSize: spineSize, lineHeight: Math.round(spineSize * 1.15), color: cover ? GILT.champagne : s.bind.ink, letterSpacing: 0.2, textAlign: 'center' }}>
-              {spineTitle(s.book.title)}
-            </Text>
-          </View>
-        </View>
+      {/* A rounded spine: shade at the edges, a soft highlight a third of the way across. */}
+      <LinearGradient colors={['rgba(0,0,0,0.42)', 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.38)']} locations={[0, 0.3, 0.62, 1]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ position: 'absolute', inset: 0 }} />
+      {showTitle ? <SpineText w={w} from={tFrom} to={tTo} size={size} color={ink} font={font} upper={upper}>{title}</SpineText> : null}
+      {showTitle && surname && aSize >= 5 ? (
+        <SpineText w={w} from={aFrom} to={aTo} size={aSize} color={design === 1 ? bg : ink} font={fonts.semibold} upper>
+          {surname}
+        </SpineText>
       ) : null}
     </Press>
   );
@@ -134,7 +166,10 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
   const scene = SCENES[sceneId];
   const [measured, setWidth] = useState(0);
   // Libraries open zoomed out: the whole room. Zooming in is optional (V2 spec, section 4).
-  const [close, setClose] = useState(false);
+  // 0 the whole room, 1 the whole bookcase, 2 (full screen only) close enough to read the spines.
+  const [zoom, setZoom] = useState<0 | 1 | 2>(0);
+  const close = zoom > 0;
+  const deep = !!fill && zoom === 2;
   const [pageIx, setPage] = useState(0);
   const [held, setHeld] = useState<{ book: ShelfBook; saga?: string; row: number } | null>(null);
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -143,6 +178,8 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
   const captionLow = !!held && held.row < (scene.boards.length - 1) / 2;
   const pages = useMemo(() => pack(locked ? [] : books, scene), [books, scene, locked]);
   const page = pages[Math.min(pageIx, pages.length - 1)];
+  const ids = useMemo(() => (locked ? [] : books.map((b) => b.id).sort()), [books, locked]);
+  const spines = useQuery({ queryKey: ['spines', ids], queryFn: () => loadSpines(ids), enabled: ids.length > 0, staleTime: Infinity, retry: false });
 
   const bay = scene.x1 - scene.x0;
   const shelfTop = scene.boards[0] - 34;
@@ -163,8 +200,8 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
     const fitBay = (fill.width * 0.97) / bay;
     const cover = Math.max(fill.width / scene.w, fill.height / scene.h);
     // Zoomed out (default): the whole room fits the space. Zoomed in: the bookcase fills the width.
-    scale = close ? Math.min(fitBay, Math.max(free / (shelfBottom - shelfTop), cover)) : Math.min(fill.width / scene.w, free / scene.h);
-    left = close ? Math.min(0, Math.max(fill.width - scene.w * scale, fill.width / 2 - (scene.x0 + bay / 2) * scale)) / -scale : -(fill.width - scene.w * scale) / 2 / scale;
+    scale = deep ? fitBay * 2.6 : close ? Math.min(fitBay, Math.max(free / (shelfBottom - shelfTop), cover)) : Math.min(fill.width / scene.w, free / scene.h);
+    left = deep ? scene.x0 - 6 : close ? Math.min(0, Math.max(fill.width - scene.w * scale, fill.width / 2 - (scene.x0 + bay / 2) * scale)) / -scale : -(fill.width - scene.w * scale) / 2 / scale;
     viewH = scene.h * scale;
   } else if (width) {
     scale = close ? (width * 0.97) / bay : width / scene.w;
@@ -173,8 +210,10 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
     viewH = ((close ? shelfBottom : scene.h) - top) * scale;
   }
 
+  // Reading the spines, the bookcase is wider than the screen and scrolls sideways.
+  const roomW = deep ? (bay + 12) * scale : width;
   const room = (
-    <View style={{ width, height: viewH, overflow: 'hidden' }}>
+    <View style={{ width: roomW, height: viewH, overflow: 'hidden' }}>
       <View style={{ position: 'absolute', left: -left * scale, top: -top * scale, width: scene.w * scale, height: scene.h * scale }}>
         <Image source={scene.image} style={{ width: '100%', height: '100%' }} contentFit="cover" accessibilityIgnoresInvertColors />
         {page.map((r, ri) => {
@@ -187,7 +226,7 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
                 <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.38)']} style={{ position: 'absolute', left: (scene.x0 + 1) * scale, top: rowTop * scale, width: (bay - 2) * scale, height: (floor - rowTop) * scale }} />
               ) : null}
               {r.spines.map((s) => (
-                <SpineView key={s.book.id} s={s} scale={scale} left={(scene.x0 + 2 + s.x) * scale} top={floor * scale - s.h * scale} row={ri} onHold={onHold} />
+                <SpineView key={s.book.id} s={s} colors={spines.data?.[s.book.id]} scale={scale} left={(scene.x0 + 2 + s.x) * scale} top={floor * scale - s.h * scale} row={ri} onHold={onHold} />
               ))}
               {r.face ? <FaceOut book={r.face.book} w={r.face.w * scale} h={r.face.h * scale} left={(scene.x1 - 3 - r.face.w) * scale} top={floor * scale - r.face.h * scale} row={ri} onHold={onHold} /> : null}
             </View>
@@ -229,11 +268,11 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
   const zoomBtn = (
     <Press
       testID="library-zoom"
-      accessibilityLabel={close ? 'Show the whole room' : 'Zoom in on the shelves'}
-      onPress={() => setClose(!close)}
+      accessibilityLabel={zoom === 0 ? 'Zoom in on the shelves' : zoom === 1 ? 'Zoom in to read the spines' : 'Show the whole room'}
+      onPress={() => setZoom(zoom === 2 ? 0 : zoom === 0 ? 1 : 2)}
       style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(16,13,11,0.72)', borderWidth: 1, borderColor: 'rgba(198,154,67,0.5)', alignItems: 'center', justifyContent: 'center' }}
     >
-      {close ? <MagnifyingGlassMinusIcon size={16} color={GILT.champagne} /> : <MagnifyingGlassPlusIcon size={16} color={GILT.champagne} />}
+      {zoom === 2 ? <MagnifyingGlassMinusIcon size={16} color={GILT.champagne} /> : <MagnifyingGlassPlusIcon size={16} color={GILT.champagne} />}
     </Press>
   );
 
@@ -242,7 +281,7 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
     // When the painting is shorter than the space, it is padded so it can
     // still sit there; the dark gradients cover the padding.
     // Zoomed out, the room sits centred in the free space between the overlays.
-    const want = close ? shelfTop * scale - (fill.insetTop + 4) : -(fill.insetTop + Math.max(0, (fill.height - fill.insetTop - fill.insetBottom - viewH) / 2));
+    const want = deep ? (scene.boards[0] - 4) * scale - (fill.insetTop + 4) : close ? shelfTop * scale - (fill.insetTop + 4) : -(fill.insetTop + Math.max(0, (fill.height - fill.insetTop - fill.insetBottom - viewH) / 2));
     const padTop = Math.max(0, -want);
     const startY = Math.max(0, want);
     const padBottom = Math.max(0, fill.height - (viewH + padTop - startY));
@@ -255,7 +294,13 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
           // The web ignores contentOffset, so also scroll once the content is laid out.
           onContentSizeChange={() => scroller.current?.scrollTo({ y: startY, animated: false })}
           contentContainerStyle={{ paddingTop: padTop, paddingBottom: padBottom }} showsVerticalScrollIndicator={false} bounces={false}>
-          {room}
+          {deep ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false} testID="library-spines">
+              {room}
+            </ScrollView>
+          ) : (
+            room
+          )}
           {/* The painting fades into the dark below it instead of ending on a hard edge. */}
           {padBottom > 0 ? <LinearGradient pointerEvents="none" colors={[`rgba(${scene.fade},0)`, `rgb(${scene.fade})`]} style={{ position: 'absolute', left: 0, right: 0, top: padTop + viewH - 90, height: 90 }} /> : null}
         </ScrollView>
@@ -287,7 +332,7 @@ export function LibraryRoom({ scene: sceneId, books, locked, empty, fill }: { sc
         {pager}
         <Press
           accessibilityLabel={close ? 'Show the whole room' : 'Close-up of the shelves'}
-          onPress={() => setClose(!close)}
+          onPress={() => setZoom(close ? 0 : 1)}
           style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(16,13,11,0.72)', borderWidth: 1, borderColor: 'rgba(198,154,67,0.5)', alignItems: 'center', justifyContent: 'center' }}
         >
           {close ? <MagnifyingGlassMinusIcon size={16} color={GILT.champagne} /> : <MagnifyingGlassPlusIcon size={16} color={GILT.champagne} />}
