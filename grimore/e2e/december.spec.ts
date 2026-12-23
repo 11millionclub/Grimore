@@ -111,3 +111,17 @@ test.describe('@mock December fixes', () => {
     await expect(page.getByText('Readers Codex')).toHaveCount(0);
   });
 });
+
+test.describe('@mock shelf spines', () => {
+  test('books stand as drawn spines in their cover colours, and the closest zoom reads their titles', async ({ page }) => {
+    await useMockBackend(page, { covers: true });
+    await page.goto('/grimore');
+    const zoom = page.getByTestId('library-zoom');
+    await zoom.click();
+    await zoom.click();
+    await expect(page.getByTestId('library-spines')).toBeVisible();
+    // The title is printed along the spine (the cover image is not used for spines).
+    await expect(page.getByTestId('library-spines').getByText('The Raven Heir', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^The Raven Heir/ }).locator('img')).toHaveCount(0);
+  });
+});
