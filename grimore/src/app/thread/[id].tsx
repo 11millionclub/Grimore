@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { Composer, Spoiler } from '@/components/feed';
 import { ReportButton, ReportedGate } from '@/components/report-button';
 import { ChatCircleDotsIcon, MaskHappyIcon, TrashIcon } from '@/components/icons';
-import { Avatar, Divider, IconBtn, Press, Screen, Skeleton, Text, toast } from '@/components/ui';
+import { Avatar, Divider, EmptyState, IconBtn, Press, Screen, Skeleton, Text, toast } from '@/components/ui';
 import { confirmAction } from '@/lib/confirm';
 import { useMyId } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
@@ -80,7 +80,9 @@ export default function ThreadScreen() {
         )
       }
     >
-      {!d ? (
+      {full.isError && !d ? (
+        <EmptyState title="This discussion is not available" body="It may have been removed, or it is only open to members." />
+      ) : !d ? (
         <View style={{ paddingHorizontal: spacing.lg }}>
           <Skeleton height={160} rounded={radius.card} />
         </View>

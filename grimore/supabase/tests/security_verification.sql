@@ -11,6 +11,15 @@
 
 begin;
 
+-- True when a client sees no rows of a table, or is refused the table altogether.
+create function pg_temp.hidden(p_table text) returns boolean language plpgsql as $$
+declare n bigint;
+begin
+  execute format('select count(*) from public.%I', p_table) into n;
+  return n = 0;
+exception when insufficient_privilege then return true;
+end $$;
+
 create or replace function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
@@ -38,10 +47,7 @@ declare
   v_quiz uuid;
   v_bookle uuid;
   v_correct smallint;
-  v_count int;
-  v_xp int;
   v_post uuid;
-  v_state jsonb;
   v_failed boolean;
 begin
   -- Fixtures (as admin)
@@ -75,7 +81,10 @@ begin
   perform pg_temp.check((select books_read from public.user_statistics where user_id = a) = 1, 'statistics trigger counts finished books');
 
   -- ------------------------------------------------------- protected tables
-  update public.user_statistics set total_xp = 99999 where user_id = a;
+  begin
+    update public.user_statistics set total_xp = 99999 where user_id = a;
+  exception when insufficient_privilege then null; -- refused outright: even better than changing no rows
+  end;
   perform pg_temp.check((select total_xp from public.user_statistics where user_id = a) = 0, 'user cannot edit own XP total');
 
   v_failed := false;
@@ -93,46 +102,34 @@ begin
   end;
   perform pg_temp.check(v_failed, 'user cannot fabricate game attempts');
 
-  update public.user_streaks set current_streak = 365 where user_id = a;
+  begin
+    update public.user_streaks set current_streak = 365 where user_id = a;
+  exception when insufficient_privilege then null;
+  end;
   perform pg_temp.check(coalesce((select current_streak from public.user_streaks where user_id = a), 0) = 0, 'user cannot edit own streak');
 
-  perform pg_temp.check((select count(*) from public.daily_challenge_solutions) = 0, 'solutions are invisible to clients');
-  perform pg_temp.check((select count(*) from public.quiz_questions) = 0, 'quiz bank is invisible to clients');
+  perform pg_temp.check(pg_temp.hidden('daily_challenge_solutions'), 'solutions are invisible to clients');
+  perform pg_temp.check(pg_temp.hidden('quiz_questions'), 'quiz bank is invisible to clients');
   perform pg_temp.check(
     (select count(*) from public.daily_challenges where challenge_date > public.utc_today()) = 0,
     'future challenges are not readable');
 
-  -- ------------------------------------------------------------ quiz flow
-  v_state := public.quiz_answer(v_quiz, v_correct);
-  perform pg_temp.check(v_state -> 'attempt' ->> 'status' = 'won', 'correct quiz answer wins');
-  perform pg_temp.check((v_state -> 'attempt' ->> 'xp_awarded')::int = 10, 'quiz awards 10 XP');
-  perform pg_temp.check(v_state -> 'solution' ->> 'explanation' is not null, 'explanation revealed after answering');
-
+  -- ------------------------------------------------------- retired games
+  -- Quiz and Bookle were replaced (their successors are covered by
+  -- games_memory_clues.sql); clients can no longer call them.
   v_failed := false;
   begin
-    perform public.quiz_answer(v_quiz, ((v_correct + 1) % 4)::smallint);
-  exception when others then v_failed := sqlerrm = 'attempt_finished';
+    perform public.quiz_answer(v_quiz, v_correct);
+  exception when insufficient_privilege then v_failed := true;
   end;
-  perform pg_temp.check(v_failed, 'quiz can only be answered once per day');
-
-  select count(*) into v_count from public.xp_transactions where user_id = a and source_type = 'game';
-  perform pg_temp.check(v_count = 1, 'no duplicate game XP');
-  select total_xp into v_xp from public.user_statistics where user_id = a;
-  perform pg_temp.check(v_xp = 20, 'XP total = quiz 10 + First Day achievement 10');
-  perform pg_temp.check((public.get_progress() ->> 'current_streak')::int = 1, 'first completed day starts a streak');
-  perform pg_temp.check(exists (select 1 from public.user_achievements where user_id = a and achievement_id = 'first_day'), 'First Day achievement awarded');
-
-  -- ---------------------------------------------------------- bookle flow
-  v_state := public.bookle_guess(v_bookle, v_book);
-  perform pg_temp.check(jsonb_array_length(v_state -> 'answers') = 1, 'bookle guess recorded');
-  perform pg_temp.check(v_state -> 'answers' -> 0 -> 'feedback' ? 'decade', 'bookle guess returns feedback');
-  perform pg_temp.check(v_state -> 'solution' = 'null'::jsonb or v_state -> 'answers' -> 0 ->> 'is_correct' = 'true', 'answer hidden while in progress');
+  perform pg_temp.check(v_failed, 'the retired quiz cannot be played for XP');
   v_failed := false;
   begin
     perform public.bookle_guess(v_bookle, v_book);
-  exception when others then v_failed := sqlerrm in ('already_guessed', 'attempt_finished');
+  exception when insufficient_privilege then v_failed := true;
   end;
-  perform pg_temp.check(v_failed, 'same book cannot be guessed twice');
+  perform pg_temp.check(v_failed, 'the retired bookle cannot be played');
+  perform pg_temp.check(not exists (select 1 from public.xp_transactions where user_id = a and source_type = 'game'), 'and neither gave any XP');
 
   -- ------------------------------------------------- social & privacy
   perform pg_temp.act_as(b);

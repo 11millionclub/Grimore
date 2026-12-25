@@ -1,6 +1,7 @@
 import { decode } from 'base64-arraybuffer';
 
 import { unwrap } from '@/lib/errors';
+import { chunks } from '@/lib/paging';
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
 
@@ -256,9 +257,10 @@ export async function scheduleEvent(input: { communityId: string; userId: string
 export async function membersProgress(communityId: string, bookId: string): Promise<number | null> {
   const members = unwrap(await supabase.from('community_members').select('user_id').eq('community_id', communityId).limit(1000));
   if (!members.length) return null;
-  const rows = unwrap(
-    await supabase.from('user_books').select('progress_percent, status').eq('book_id', bookId).in('user_id', members.map((m) => m.user_id)).limit(1000),
+  const parts = await Promise.all(
+    chunks(members.map((m) => m.user_id)).map((ids) => supabase.from('user_books').select('progress_percent, status').eq('book_id', bookId).in('user_id', ids)),
   );
+  const rows = parts.flatMap((p) => unwrap(p));
   if (!rows.length) return null;
   const vals = rows.map((r) => (r.status === 'read' ? 100 : r.progress_percent ?? 0));
   return vals.reduce((a, b) => a + b, 0) / vals.length / 100;

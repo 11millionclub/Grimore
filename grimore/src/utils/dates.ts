@@ -8,6 +8,21 @@ export function utcDateKey(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
+/** YYYY-MM-DD of the reader's own calendar day (when a book was started or finished). */
+export function localDateKey(now: Date = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * A stored date or timestamp as a local Date. `new Date('2026-01-01')` is
+ * midnight UTC, which is still 31 December west of Greenwich, so plain dates
+ * are read as that day on the reader's calendar.
+ */
+export function parseDay(value: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
+}
+
 /** Add whole days to a YYYY-MM-DD key, staying in UTC. */
 export function addDays(key: string, days: number): string {
   const d = new Date(`${key}T00:00:00Z`);

@@ -9,7 +9,7 @@ import { useMyId } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
 import { refreshLibrary } from '@/lib/query-client';
 import { getBook } from '@/services/catalogue';
-import { FORMATS, getEntry, logProgress, logProgressPercent, saveEntry, statusPatch, type ReadingFormat } from '@/services/library';
+import { FORMATS, getEntry, logProgress, logProgressPercent, saveEntry, setStatus, type ReadingFormat } from '@/services/library';
 import { radius, spacing, useTheme } from '@/theme';
 
 export default function ProgressSheet() {
@@ -40,10 +40,11 @@ export default function ProgressSheet() {
   const save = useMutation({
     mutationFn: async () => {
       if (entry.data && format !== entry.data.format) await saveEntry(me, bookId, { format });
-      const done = current >= max;
+      // Already finished: keep the date you finished it.
+      const done = current >= max && entry.data?.status !== 'read';
       const r = byPercent ? await logProgressPercent({ bookId, percent: current, note }) : await logProgress({ bookId, page: current, note });
       if (formatPick && !entry.data) await saveEntry(me, bookId, { format });
-      if (done) await saveEntry(me, bookId, statusPatch('read', entry.data));
+      if (done) await setStatus(me, bookId, 'read');
       return { ...r, done };
     },
     onSuccess: (r) => {
@@ -55,7 +56,7 @@ export default function ProgressSheet() {
       if (r.done) {
         toast(`You finished ${book.data?.title ?? 'the book'}!`);
         setTimeout(() => router.push({ pathname: '/review/[bookId]', params: { bookId } }), 400);
-      } else toast(delta > 0 ? (byPercent ? `+${delta}% today` : `+${delta} pages today`) : 'Progress saved');
+      } else toast(delta > 0 ? (byPercent ? `+${delta}% today` : `+${delta} ${unit} today`) : 'Progress saved');
     },
     onError: (e) => toast(toAppError(e).message),
   });

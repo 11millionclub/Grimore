@@ -1,4 +1,5 @@
 import { unwrap } from '@/lib/errors';
+import { chunks } from '@/lib/paging';
 import { supabase } from '@/lib/supabase';
 import { STAR_STEPS } from '@/utils/ratings';
 import type { Database } from '@/types/database';
@@ -114,19 +115,28 @@ export async function getFeed(opts: {
   bookId?: string;
   communityId?: string;
 }): Promise<{ items: FeedItem[]; nextCursor: string | null }> {
-  let q = supabase.from('feed_items').select('*').order('created_at', { ascending: false }).limit(FEED_PAGE);
-  // Outside communities the feed is reviews only; posts live inside communities.
-  if (opts.communityId) q = q.eq('community_id', opts.communityId);
-  else q = q.eq('item_type', 'review');
-  if (opts.cursor) q = q.lt('created_at', opts.cursor);
-  if (opts.userId) q = q.eq('user_id', opts.userId);
-  if (opts.bookId) q = q.eq('book_id', opts.bookId);
-  if (opts.scope === 'reviews') q = q.eq('item_type', 'review');
+  const query = (authors?: string[]) => {
+    let q = supabase.from('feed_items').select('*').order('created_at', { ascending: false }).limit(FEED_PAGE);
+    // Outside communities the feed is reviews only; posts live inside communities.
+    if (opts.communityId) q = q.eq('community_id', opts.communityId);
+    else q = q.eq('item_type', 'review');
+    if (opts.cursor) q = q.lt('created_at', opts.cursor);
+    if (opts.userId) q = q.eq('user_id', opts.userId);
+    if (opts.bookId) q = q.eq('book_id', opts.bookId);
+    if (opts.scope === 'reviews') q = q.eq('item_type', 'review');
+    if (authors) q = q.in('user_id', authors);
+    return q;
+  };
+  let rows: FeedRow[];
   if (opts.scope === 'following' && !opts.userId) {
     const follows = unwrap(await supabase.from('follows').select('followee_id').eq('follower_id', opts.viewerId).eq('status', 'accepted').limit(1000));
-    q = q.in('user_id', [opts.viewerId, ...follows.map((f) => f.followee_id)]);
-  }
-  const rows = unwrap(await q);
+    // Following hundreds of readers: ask in groups and keep the newest page.
+    const parts = await Promise.all(chunks([opts.viewerId, ...follows.map((f) => f.followee_id)]).map((ids) => query(ids)));
+    rows = parts
+      .flatMap((p) => unwrap(p))
+      .sort((a, b) => Date.parse(b.created_at!) - Date.parse(a.created_at!))
+      .slice(0, FEED_PAGE);
+  } else rows = unwrap(await query());
   const items = await hydrate(rows, opts.viewerId);
   return { items, nextCursor: rows.length === FEED_PAGE ? rows[rows.length - 1].created_at : null };
 }
@@ -314,8 +324,10 @@ export async function report(input: {
 
 export async function setSaved(type: 'post' | 'review', id: string, userId: string, saved: boolean) {
   const col = type === 'post' ? 'post_id' : 'review_id';
-  if (saved) unwrap(await supabase.from('saved_items').insert(type === 'post' ? { user_id: userId, post_id: id } : { user_id: userId, review_id: id }));
-  else unwrap(await supabase.from('saved_items').delete().eq('user_id', userId).eq(col, id));
+  if (saved) {
+    const { error } = await supabase.from('saved_items').insert(type === 'post' ? { user_id: userId, post_id: id } : { user_id: userId, review_id: id });
+    if (error && error.code !== '23505') throw error; // 23505: already saved (a double tap)
+  } else unwrap(await supabase.from('saved_items').delete().eq('user_id', userId).eq(col, id));
 }
 
 export async function getNotifications(userId: string) {

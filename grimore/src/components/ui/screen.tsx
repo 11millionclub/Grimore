@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, RefreshControl, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, Extrapolation } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,6 +36,7 @@ export function Screen({
   contentStyle,
   scroll = true,
   keyboard = false,
+  stickToEnd = false,
 }: {
   title?: string;
   large?: boolean;
@@ -54,12 +55,17 @@ export function Screen({
   contentStyle?: StyleProp<ViewStyle>;
   scroll?: boolean;
   keyboard?: boolean;
+  /** Opens at the bottom and follows new content while you are there (chats). */
+  stickToEnd?: boolean;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const y = useSharedValue(0);
+  const atEnd = useSharedValue(true);
+  const scroller = useRef<Animated.ScrollView>(null);
   const onScroll = useAnimatedScrollHandler((e) => {
     y.value = e.contentOffset.y;
+    atEnd.value = e.contentOffset.y + e.layoutMeasurement.height >= e.contentSize.height - 80;
   });
   const barHeight = insets.top + layout.navBarHeight;
   // The bottom bar is shown on every screen, so every screen keeps clear of it.
@@ -89,6 +95,8 @@ export function Screen({
 
   const content = scroll ? (
     <Animated.ScrollView
+      ref={scroller}
+      onContentSizeChange={stickToEnd ? () => atEnd.value && scroller.current?.scrollToEnd({ animated: false }) : undefined}
       onScroll={onScroll}
       scrollEventThrottle={16}
       keyboardShouldPersistTaps="handled"

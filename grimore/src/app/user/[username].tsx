@@ -1,30 +1,32 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { DEFAULT_LOOK } from '@/components/corner';
 import { CornerBlocks } from '@/components/corner-view';
 import { PostCard } from '@/components/feed';
 import { ChatCircleDotsIcon, DotsThreeIcon } from '@/components/icons';
+import { Menu } from '@/components/menu';
 import { ProfileHero } from '@/components/profile-hero';
 import { useScene } from '@/components/library-panel';
 import { GildedTabs } from '@/components/ornament';
 import { Btn, EmptyState, IconBtn, Screen, Skeleton, Text, toast } from '@/components/ui';
 import { useCorner, useCounts, useMyId, useProfileByUsername } from '@/hooks/queries';
+import { confirmAction } from '@/lib/confirm';
 import { toAppError } from '@/lib/errors';
-import { supabase } from '@/lib/supabase';
+import { libraryBookIds } from '@/services/library';
 import { openConversation } from '@/services/messages';
 import { blockUser, follow, getFeed, getFollowState, report, unfollow } from '@/services/social';
 import { radius, spacing, useTheme } from '@/theme';
 
 async function compatibility(me: string, them: string) {
   const [a, b] = await Promise.all([
-    supabase.from('user_books').select('book_id').eq('user_id', me).limit(5000),
-    supabase.from('user_books').select('book_id').eq('user_id', them).limit(5000),
+    libraryBookIds(me),
+    libraryBookIds(them),
   ]);
-  const mine = new Set((a.data ?? []).map((r) => r.book_id));
-  const theirs = (b.data ?? []).map((r) => r.book_id);
+  const mine = new Set(a);
+  const theirs = b;
   const shared = theirs.filter((id) => mine.has(id));
   const union = new Set([...mine, ...theirs]).size;
   return { shared: shared.length, score: union ? Math.round(Math.min(99, 35 + (shared.length / Math.max(1, Math.min(mine.size, theirs.length))) * 64)) : 0 };
@@ -51,17 +53,18 @@ export default function UserProfile() {
     getNextPageParam: (l) => l.nextCursor,
   });
   const toggle = useMutation({
-    mutationFn: () => (state.data === 'none' ? follow(me, p!.id) : unfollow(me, p!.id)),
-    onMutate: () => {
-      const was = state.data;
-      qc.setQueryData(['follow', p?.id], was === 'none' ? (p?.is_private ? 'pending' : 'following') : 'none');
+    // What to do is decided on tap: the button's own state flips at once, before the request runs.
+    mutationFn: (on: boolean) => (on ? follow(me, p!.id) : unfollow(me, p!.id)),
+    onMutate: (on) => {
+      qc.setQueryData(['follow', p?.id], on ? (p?.is_private ? 'pending' : 'following') : 'none');
     },
-    onSettled: () => void qc.invalidateQueries({ queryKey: ['myFollowing', me] }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['follow', p?.id] });
+    onSettled: () => {
+      for (const key of [['follow', p?.id], ['myFollowing', me], ['followStatuses', me], ['follows']]) void qc.invalidateQueries({ queryKey: key });
+    },
+    onSuccess: (_d, on) => {
       void qc.invalidateQueries({ queryKey: ['counts', p?.id] });
       void qc.invalidateQueries({ queryKey: ['feed'] });
-      toast(state.data === 'none' ? (p?.is_private ? 'Request sent' : `Following ${(p?.display_name ?? p?.username ?? '').split(' ')[0]}`) : 'Unfollowed');
+      toast(on ? (p?.is_private ? 'Request sent' : `Following ${(p?.display_name ?? p?.username ?? '').split(' ')[0]}`) : 'Unfollowed');
     },
     onError: (e) => toast(toAppError(e).message),
   });
@@ -73,12 +76,18 @@ export default function UserProfile() {
       toast(toAppError(e).message);
     }
   };
-  const more = () =>
-    Alert.alert(p?.display_name ?? p?.username ?? 'Reader', undefined, [
-      { text: 'Report', onPress: () => report({ reporterId: me, reason: 'other', userId: p!.id }).then(() => toast('Thanks. We will take a look.'), (e) => toast(toAppError(e).message)) },
-      { text: 'Block', style: 'destructive', onPress: () => blockUser(me, p!.id).then(() => (toast('Blocked'), router.back()), (e) => toast(toAppError(e).message)) },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+  const [menu, setMenu] = useState(false);
+  const block = async () => {
+    if (!(await confirmAction(`Block ${p!.display_name ?? p!.username}?`, 'You will not see each other or be able to write to each other.', 'Block'))) return;
+    try {
+      await blockUser(me, p!.id);
+      void qc.invalidateQueries();
+      toast('Blocked');
+      router.back();
+    } catch (e) {
+      toast(toAppError(e).message);
+    }
+  };
 
   const scene = useScene(corner.data?.library);
   if (profile.isLoading) return <Screen title="" back large={false}><Skeleton height={320} rounded={0} /></Screen>;
@@ -97,7 +106,7 @@ export default function UserProfile() {
       counts={counts.data}
       actions={
         <>
-          <Btn size="sm" variant={state.data === 'none' ? 'primary' : 'secondary'} loading={toggle.isPending} onPress={() => toggle.mutate()}>
+          <Btn size="sm" variant={state.data === 'none' ? 'primary' : 'secondary'} loading={toggle.isPending} onPress={() => toggle.mutate(state.data === 'none')}>
             {state.data === 'following' ? 'Following' : state.data === 'pending' ? 'Requested' : 'Follow'}
           </Btn>
           <Btn size="sm" variant="secondary" icon={<ChatCircleDotsIcon size={15} color={colors.ink} />} onPress={message}>
@@ -132,7 +141,7 @@ export default function UserProfile() {
       hero={hero}
       barTransparent
       actions={
-        <IconBtn label="More" glass onPress={more}>
+        <IconBtn label="More" glass onPress={() => setMenu(true)}>
           <DotsThreeIcon size={20} weight="bold" color={colors.ink} />
         </IconBtn>
       }
@@ -158,6 +167,15 @@ export default function UserProfile() {
           )}
         </>
       )}
+      <Menu
+        visible={menu}
+        title={p.display_name ?? p.username}
+        onClose={() => setMenu(false)}
+        items={[
+          { label: 'Report', onPress: () => void report({ reporterId: me, reason: 'other', userId: p.id }).then(() => toast('Thanks. We will take a look.'), (e) => toast(toAppError(e).message)) },
+          { label: 'Block', destructive: true, onPress: () => void block() },
+        ]}
+      />
     </Screen>
   );
 }

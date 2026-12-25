@@ -1,4 +1,5 @@
 import { AppError, unwrap } from '@/lib/errors';
+import { chunks } from '@/lib/paging';
 import { supabase } from '@/lib/supabase';
 
 export type BookSummary = {
@@ -109,14 +110,15 @@ export async function friendsWithBook(viewerId: string, bookId: string) {
   const follows = unwrap(await supabase.from('follows').select('followee_id').eq('follower_id', viewerId).eq('status', 'accepted').limit(2000));
   const ids = follows.map((f) => f.followee_id);
   if (!ids.length) return { readers: [] as { id: string; username: string; display_name: string | null; avatar_url: string | null }[], read: 0, avg: null as number | null };
-  const rows = unwrap(
-    await supabase
+  const parts = await Promise.all(
+    chunks(ids).map((some) => supabase
       .from('user_books')
       .select('status, rating, who:profiles!user_books_user_id_fkey(id, username, display_name, avatar_url)')
       .eq('book_id', bookId)
-      .in('user_id', ids)
-      .limit(200),
-  ) as unknown as { status: string; rating: number | null; who: { id: string; username: string; display_name: string | null; avatar_url: string | null } | null }[];
+      .in('user_id', some)
+      .limit(200)),
+  );
+  const rows = parts.flatMap((p) => unwrap(p)) as unknown as { status: string; rating: number | null; who: { id: string; username: string; display_name: string | null; avatar_url: string | null } | null }[];
   const rated = rows.filter((r) => r.rating !== null);
   return {
     readers: rows.map((r) => r.who).filter((w): w is NonNullable<typeof w> => !!w),

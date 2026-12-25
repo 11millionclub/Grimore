@@ -82,7 +82,7 @@ export async function getAchievements(userId: string) {
 
 /** Upload a square avatar (base64 from the image picker) under <uid>/avatar-<ts>.jpg. */
 export async function searchReaders(query: string) {
-  const term = query.trim().replace(/[%_]/g, '');
+  const term = query.trim().replace(/[%*,()"\\]/g, '');
   if (term.length < 2) return [];
   return unwrap(
     await supabase
@@ -99,15 +99,17 @@ export type ReaderCard = { id: string; username: string; display_name: string | 
 /** Readers to follow, recently active first. Excludes me and people I follow. */
 export async function suggestReaders(userId: string, limit = 12): Promise<ReaderCard[]> {
   const follows = unwrap(await supabase.from('follows').select('followee_id').eq('follower_id', userId).limit(1000));
-  const exclude = [userId, ...follows.map((f) => f.followee_id)];
-  const base = () =>
-    supabase
+  const exclude = new Set([userId, ...follows.map((f) => f.followee_id)]);
+  // Fetch enough rows to still fill the list after leaving those people out (their ids would not fit in the URL).
+  const rows = unwrap(
+    await supabase
       .from('profiles')
       .select('id, username, display_name, avatar_url')
       .not('onboarding_completed_at', 'is', null)
-      .not('id', 'in', `(${exclude.join(',')})`)
-      .limit(limit);
-  return unwrap(await base().order('updated_at', { ascending: false }));
+      .order('updated_at', { ascending: false })
+      .limit(limit + exclude.size),
+  );
+  return rows.filter((r) => !exclude.has(r.id)).slice(0, limit);
 }
 
 export async function getCounts(userId: string) {

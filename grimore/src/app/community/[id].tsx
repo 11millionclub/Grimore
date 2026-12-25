@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CommunityCover, CommunityLogo, openBook } from '@/components/books';
 import { CalendarBlankIcon, CheckIcon, GearSixIcon, LockSimpleIcon, MaskHappyIcon, PlusIcon, UsersIcon } from '@/components/icons';
 import { Avatar, Btn, Cover, EmptyState, Press, Progress, Screen, SectionHead, Skeleton, Text, toast } from '@/components/ui';
 import { useMyId } from '@/hooks/queries';
+import { confirmAction } from '@/lib/confirm';
 import { toAppError } from '@/lib/errors';
 import { getCommunity, leaveCommunity, listThreads, membersProgress, myMembership, nextEvent } from '@/services/communities';
 import { money } from '@/utils/money';
@@ -75,7 +76,7 @@ export default function CommunityScreen() {
           <Press accessibilityLabel="See members" onPress={() => (d.is_anonymous && !isHost ? toast('Members stay hidden in an anonymous community') : router.push({ pathname: '/community/members/[id]', params: { id } }))} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <UsersIcon size={13} color={colors.muted} />
             <Text variant="small" tone="muted">
-              {d.member_count} members
+              {d.member_count} {d.member_count === 1 ? 'member' : 'members'}
             </Text>
           </Press>
         </View>
@@ -115,7 +116,7 @@ export default function CommunityScreen() {
               size="lg"
               variant="secondary"
               icon={<CheckIcon size={18} weight="bold" color={colors.ink} />}
-              onPress={() => Alert.alert(`Leave ${d.name}?`, undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => leave.mutate() }])}
+              onPress={() => void confirmAction(`Leave ${d.name}?`, d.is_private ? 'You will need a new invite to come back.' : 'You can join again any time.', 'Leave').then((ok) => ok && leave.mutate())}
             >
               Joined
             </Btn>

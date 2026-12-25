@@ -8,15 +8,15 @@
  * `.kobo/KoboReader.sqlite`. Plug the e-reader into a computer, or send the
  * file to your phone, and pick it here.
  */
-import { unwrap } from '@/lib/errors';
+import { allRows } from '@/lib/paging';
 import { supabase } from '@/lib/supabase';
 
 import { importRows, type ImportRow } from './imports';
+import { QUOTE_MAX } from './library';
 
 export type Highlight = { title: string; author: string; text: string };
 export type EreaderExport = { books: ImportRow[]; highlights: Highlight[] };
 
-const QUOTE_MAX = 600;
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
 
 /** "Morrison, Toni" -> "Toni Morrison"; leaves "Toni Morrison" alone. */
@@ -107,7 +107,7 @@ export async function importEreader(
   const { added, ids } = await importRows(userId, data.books, (done) => onProgress?.(done, total), opts);
   let quotes = 0;
   if (data.highlights.length) {
-    const existing = unwrap(await supabase.from('user_quotes').select('body').eq('user_id', userId).limit(5000)) as { body: string }[];
+    const existing = await allRows<{ body: string }>((from, to) => supabase.from('user_quotes').select('body').eq('user_id', userId).order('id').range(from, to));
     const seen = new Set(existing.map((q) => q.body));
     const rows = data.highlights
       .filter((h) => h.text && !seen.has(h.text) && (seen.add(h.text), true))

@@ -36,7 +36,7 @@ export default function Chat() {
   const conv = useQuery({ queryKey: ['conversation', id], queryFn: () => getConversation(id) });
   const otherId = conv.data ? (conv.data.user_a === me ? conv.data.user_b : conv.data.user_a) : undefined;
   const other = useProfile(otherId);
-  const msgs = useQuery({ queryKey: ['messages', id], queryFn: () => listMessages(id) });
+  const msgs = useQuery({ queryKey: ['messages', id], queryFn: () => listMessages(id), staleTime: 0, refetchOnMount: 'always' });
 
   useEffect(() => {
     void markRead(id).catch(() => undefined);
@@ -84,6 +84,7 @@ export default function Chat() {
       large={false}
       back
       keyboard
+      stickToEnd
       actions={
         <IconBtn label="Delete conversation" onPress={() => void askClear()}>
           <TrashIcon size={20} color={colors.ink} />

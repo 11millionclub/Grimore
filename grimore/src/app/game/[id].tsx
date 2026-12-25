@@ -94,7 +94,12 @@ export default function Game() {
           qc.setQueryData(['game', id], next);
           setPhase('play');
         },
-        (e) => toast(toAppError(e).message),
+        (e) => {
+          // Back to the start screen, so the reader can try again.
+          toast(toAppError(e).message);
+          setCount(3);
+          setPhase('intro');
+        },
       );
       return;
     }

@@ -15,7 +15,7 @@ import { resolveBookId, useAddToLibrary } from '@/hooks/use-add-book';
 import { toAppError } from '@/lib/errors';
 import { refreshLibrary } from '@/lib/query-client';
 import { searchExternal, type ExternalBook } from '@/services/books';
-import { addMany, saveQuote, type EntryPatch } from '@/services/library';
+import { addMany, QUOTE_MAX, saveQuote, type EntryPatch } from '@/services/library';
 import { scanQuote, scanShelf } from '@/services/scan';
 import { DarkTheme, radius, spacing, useTheme } from '@/theme';
 
@@ -278,13 +278,14 @@ function ShelfReview({ me, found, onRetake }: { me: string; found: Found[]; onRe
     mutationFn: async () => {
       const ids: string[] = [];
       for (const f of usable.filter((x) => sel.has(x.key))) ids.push(await resolveBookId(f));
-      const patch: EntryPatch = shelf === 'read' ? { status: 'read', is_owned: true } : shelf === 'want' ? { status: 'want_to_read' } : { is_owned: true };
-      return addMany(me, ids, patch, shelf !== 'own');
+      const patch: EntryPatch = shelf === 'read' ? { status: 'read', is_owned: true } : shelf === 'want' ? { status: 'want_to_read', is_owned: true } : { is_owned: true };
+      // Only "Finished" changes books you already have; adding to the TBR never un-finishes one.
+      return addMany(me, ids, patch, shelf === 'read');
     },
     onSuccess: (n) => {
       void refreshLibrary(qc);
       router.back();
-      toast(`${n} books added to ${shelfName}`);
+      toast(`${n} ${n === 1 ? 'book' : 'books'} added to ${shelfName}`);
     },
     onError: (e) => toast(toAppError(e).message),
   });
@@ -415,8 +416,8 @@ function QuoteReview({ me, sentences, onRetake }: { me: string; sentences: { lis
         </ScrollView>
       ) : null}
       <View style={{ flexDirection: 'row', gap: spacing.sm, borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: spacing.lg, paddingTop: spacing.md, marginTop: spacing.md }}>
-        <Btn size="lg" style={{ flex: 1 }} disabled={!text} loading={save.isPending} onPress={() => save.mutate()} icon={<QuotesIcon size={18} weight="fill" color={c.onAccent} />}>
-          Save quote
+        <Btn size="lg" style={{ flex: 1 }} disabled={!text || text.length > QUOTE_MAX} loading={save.isPending} onPress={() => save.mutate()} icon={<QuotesIcon size={18} weight="fill" color={c.onAccent} />}>
+          {text.length > QUOTE_MAX ? `Too long · ${text.length}/${QUOTE_MAX}` : 'Save quote'}
         </Btn>
       </View>
     </SheetPanel>

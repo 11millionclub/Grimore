@@ -5,6 +5,7 @@ import { HourglassIcon, PencilSimpleLineIcon } from '@/components/icons';
 import { Btn, Press, Text, TextField } from '@/components/ui';
 import type { EntryPatch, LibraryEntry } from '@/services/library';
 import { radius, spacing, useTheme } from '@/theme';
+import { localDateKey } from '@/utils/dates';
 
 const DAY = 86_400_000;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
@@ -38,7 +39,7 @@ export function ReadingTimeCard({ entry, onSave }: { entry: LibraryEntry; onSave
   const save = () => {
     const d = Math.min(3650, Math.max(0, Math.round(Number(form.days) || 0)));
     const mins = Math.min(100000, Math.max(0, Math.round((Number(form.hours) || 0) * 60 + (Number(form.minutes) || 0))));
-    const finished = entry.finished_on ?? isoDay(new Date());
+    const finished = entry.finished_on ?? localDateKey();
     const patch: EntryPatch = { minutes_read: mins };
     if (d > 0) {
       patch.finished_on = finished;

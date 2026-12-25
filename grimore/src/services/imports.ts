@@ -142,10 +142,12 @@ export async function importRows(userId: string, rows: ImportRow[], onProgress?:
             book_id: bookId,
             status: r.status,
             // The database stores half stars only (StoryGraph exports quarters).
-            rating: r.rating ? Math.min(5, Math.max(0.5, Math.round(r.rating * 2) / 2)) : null,
-            finished_on: r.status === 'read' ? r.finishedOn ?? null : null,
+            // A file without a rating or date (Kobo never has ratings) leaves the reader's own in place.
+            ...(r.rating ? { rating: Math.min(5, Math.max(0.5, Math.round(r.rating * 2) / 2)) } : {}),
+            ...(r.status !== 'read' ? { finished_on: null } : r.finishedOn ? { finished_on: r.finishedOn } : {}),
+            ...(r.status !== 'want_to_read' ? { is_priority: false } : {}),
             // An old start date could fall after the imported finish date.
-            ...(overwrite && r.status === 'read' ? { started_on: null } : {}),
+            ...(overwrite && r.status === 'read' && r.finishedOn ? { started_on: null } : {}),
             ...(r.percent != null && r.status === 'reading' ? { progress_percent: Math.max(0, Math.min(100, Math.round(r.percent))) } : {}),
           },
           { onConflict: 'user_id,book_id', ignoreDuplicates: !overwrite },

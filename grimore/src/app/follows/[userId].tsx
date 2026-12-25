@@ -27,7 +27,7 @@ export default function Follows() {
     onMutate: ({ id, on }) => qc.setQueryData<string[]>(['myFollowing', me], (old) => (on ? [...(old ?? []), id] : (old ?? []).filter((x) => x !== id))),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ['myFollowing', me] });
-      void qc.invalidateQueries({ queryKey: ['followStatuses', me] });
+      for (const key of ['followStatuses', 'follow', 'counts']) void qc.invalidateQueries({ queryKey: [key] });
     },
     onError: (e) => toast(toAppError(e).message),
   });

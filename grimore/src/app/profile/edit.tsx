@@ -6,7 +6,6 @@ import { View } from 'react-native';
 import { Avatar, Btn, Press, Screen, Text, TextField, toast } from '@/components/ui';
 import { useMyId, useMyProfile } from '@/hooks/queries';
 import { toAppError } from '@/lib/errors';
-import { qk } from '@/lib/query-client';
 import { asSocials, cleanHandle, SOCIALS, type Socials } from '@/components/social-links';
 import { isUsernameAvailable, updateProfile } from '@/services/profile';
 import { spacing, useTheme } from '@/theme';
@@ -33,7 +32,7 @@ export default function EditProfile() {
       await updateProfile(me, { display_name: v.name.trim() || null, username: u.data.toLowerCase(), bio: v.bio.trim() || null, city: v.city.trim() || null, socials: Object.fromEntries(Object.entries(v.socials).map(([k, h]) => [k, cleanHandle(h ?? '')]).filter(([, h]) => h)) });
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: qk.profile(me) });
+      void qc.invalidateQueries({ queryKey: ['profile'] });
       router.back();
       toast('Profile saved');
     },

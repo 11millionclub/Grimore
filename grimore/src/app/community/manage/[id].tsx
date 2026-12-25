@@ -19,6 +19,7 @@ export default function ManageCommunity() {
   const me = useMyId()!;
   const c = useQuery({ queryKey: ['community', id], queryFn: () => getCommunity(id) });
   const d = c.data;
+  if (!d && !c.isLoading) return <Screen title="Manage" back><Text tone="muted" style={{ padding: spacing.lg }}>This community could not be loaded. Check your connection and try again.</Text></Screen>;
   if (!d) return <Screen title="Manage" back><Skeleton height={300} /></Screen>;
   if (d.host_id !== me) return <Screen title="Manage" back><Text tone="muted" style={{ padding: spacing.lg }}>Only the host can manage this community.</Text></Screen>;
   return <ManageForm d={d} />;

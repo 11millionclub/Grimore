@@ -4,7 +4,7 @@ import { getFavoriteGenres } from '@/services/profile';
 import { TROPES } from '@/utils/review-tags';
 
 import { getSuggestions } from './catalogue';
-import { listAllByStatus, listByStatus } from './library';
+import { libraryBookIds, listAllByStatus, listByStatus } from './library';
 
 export type WheelSource = 'tbr' | 'wishlist' | 'rec';
 export type WheelBook = {
@@ -42,7 +42,7 @@ export async function wheelPool(userId: string, source: WheelSource): Promise<Wh
     const [favs, read, mine] = await Promise.all([
       getFavoriteGenres(userId),
       listByStatus(userId, 'read', 200),
-      supabase.from('user_books').select('book_id').eq('user_id', userId).limit(5000),
+      libraryBookIds(userId),
     ]);
     const readIds = read.map((e) => e.book.id);
     const counts = new Map<number, number>();
@@ -52,8 +52,7 @@ export async function wheelPool(userId: string, source: WheelSource): Promise<Wh
     }
     const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => id);
     const genreIds = [...new Set([...favs.map((g) => g.id), ...top])];
-    const exclude = (unwrap(mine) as { book_id: string }[]).map((r) => r.book_id);
-    const recs = await getSuggestions(genreIds, exclude, 30);
+    const recs = await getSuggestions(genreIds, mine, 30);
     base = recs.map((b) => ({ id: b.id, title: b.title, cover_url: b.cover_url, authors: b.authors, priority: false }));
   }
   if (!base.length) return [];
@@ -85,7 +84,7 @@ export async function spinsLeft(): Promise<number> {
   return Number(unwrap(await supabase.rpc('wheel_spins_left')) ?? 0);
 }
 
-/** Uses one of today's three spins (one spin and two rerolls); throws no_spins_left when they are gone. */
+/** Uses one of today's two spins (one spin and one more); throws no_spins_left when they are gone. */
 export async function takeSpin(bookId: string | null): Promise<number> {
   return Number(unwrap(await supabase.rpc('use_wheel_spin', { p_book: bookId as string })));
 }

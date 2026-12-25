@@ -57,7 +57,7 @@ export default function Goals() {
           </View>
           <Progress value={read / t} style={{ marginTop: spacing.base }} />
           <Text variant="small" tone="muted" style={{ marginTop: spacing.sm }}>
-            You have read {read}. {read >= t ? 'Goal reached.' : `${t - read} to go in ${weeksLeft} weeks: about ${Math.ceil((t - read) / weeksLeft)} a week.`}
+            You have read {read}. {read >= t ? 'Goal reached.' : `${t - read} to go in ${weeksLeft} ${weeksLeft === 1 ? 'week' : 'weeks'}: about ${Math.ceil((t - read) / weeksLeft)} a week.`}
           </Text>
         </View>
         <View style={card}>

@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 
 import { authorLine, toSummary, type BookSummary } from './catalogue';
 import { searchSubject } from './books/open-library';
+import { libraryBookIds } from './library';
 
 const summarySelect = 'id, title, cover_url, first_published_year, primary_genre_id, book_authors(position, role, authors(name))' as const;
 type Raw = Parameters<typeof toSummary>[0] & { primary_genre_id: number | null };
@@ -22,7 +23,7 @@ export async function trendingBooks(limit = 8): Promise<BookSummary[]> {
 }
 
 export async function myBookIds(userId: string): Promise<Set<string>> {
-  return new Set(unwrap(await supabase.from('user_books').select('book_id').eq('user_id', userId).limit(5000)).map((r) => r.book_id));
+  return new Set(await libraryBookIds(userId));
 }
 
 /** "Because you read X": same genre as your best-rated read, not yet in your library. */

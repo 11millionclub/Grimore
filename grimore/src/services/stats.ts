@@ -1,5 +1,8 @@
 import { unwrap } from '@/lib/errors';
+import { allRows, chunks } from '@/lib/paging';
 import { supabase } from '@/lib/supabase';
+
+import { parseDay } from '@/utils/dates';
 
 import { authorLine } from './catalogue';
 
@@ -40,14 +43,17 @@ type Session = { pages_read: number | null; created_at: string; user_book_id: st
 
 async function loadAll(userId: string) {
   const [rows, sessions] = await Promise.all([
-    supabase
+    allRows<ReadRow>((from, to) =>
+      supabase
       .from('user_books')
       .select('status, rating, started_on, finished_on, added_at, book:books!user_books_book_id_fkey!inner(id, title, cover_url, page_count_estimate, first_published_year, moods, primary_genre:genres!books_primary_genre_id_fkey(name), book_authors(position, role, authors(name)))')
       .eq('user_id', userId)
-      .limit(5000),
-    supabase.from('reading_sessions').select('pages_read, created_at, user_book_id').eq('user_id', userId).order('created_at').limit(10000),
+      .order('id')
+      .range(from, to),
+    ),
+    allRows<Session>((from, to) => supabase.from('reading_sessions').select('pages_read, created_at, user_book_id').eq('user_id', userId).order('created_at').order('id').range(from, to), 50_000),
   ]);
-  const books: LibraryBook[] = (unwrap(rows) as unknown as ReadRow[]).map((r) => ({
+  const books: LibraryBook[] = rows.map((r) => ({
     id: r.book.id,
     title: r.book.title,
     cover_url: r.book.cover_url,
@@ -61,10 +67,13 @@ async function loadAll(userId: string) {
     started_on: r.started_on,
     finished_on: r.finished_on,
   }));
-  return { books, sessions: (unwrap(sessions) as Session[]) ?? [] };
+  return { books, sessions };
 }
 
-const inRange = (iso: string | null, from: Date, to: Date) => !!iso && Date.parse(iso) >= from.getTime() && Date.parse(iso) < to.getTime();
+/** Days a finished book took, counting both ends (as the book page does). */
+const daysTaken = (b: LibraryBook) => Math.max(1, Math.round((Date.parse(b.finished_on!) - Date.parse(b.started_on!)) / 86_400_000) + 1);
+
+const inRange = (iso: string | null, from: Date, to: Date) => !!iso && parseDay(iso) >= from && parseDay(iso) < to;
 
 function share(values: (string | null)[]) {
   const counts = new Map<string, number>();
@@ -88,7 +97,7 @@ export async function getReadingStats(userId: string, year = new Date().getFullY
     if (d >= from && d < to) pagesByMonth[d.getMonth()] += s.pages_read ?? 0;
   });
   // Books finished without logged sessions still count their pages in the finishing month.
-  if (sessions.length === 0) finished.forEach((b) => (pagesByMonth[new Date(b.finished_on!).getMonth()] += b.pages ?? 0));
+  if (sessions.length === 0) finished.forEach((b) => (pagesByMonth[parseDay(b.finished_on!).getMonth()] += b.pages ?? 0));
   const pages = pagesByMonth.reduce((a, b) => a + b, 0);
 
   const hours = Array.from({ length: 24 }, () => 0);
@@ -114,7 +123,7 @@ export async function getReadingStats(userId: string, year = new Date().getFullY
   const sortedPages = readAll.map((b) => b.pages).filter((p): p is number => !!p).sort((a, b) => a - b);
   const durations = readAll
     .filter((b) => b.started_on && b.finished_on)
-    .map((b) => Math.max(1, Math.round((Date.parse(b.finished_on!) - Date.parse(b.started_on!)) / 86_400_000)));
+    .map(daysTaken);
 
   return {
     year,
@@ -152,7 +161,7 @@ function moreStats(books: LibraryBook[], finished: LibraryBook[], sessions: Sess
   const shortest = withPages.reduce<LibraryBook | null>((a, b) => (!a || (b.pages ?? 0) < (a.pages ?? 0) ? b : a), null);
   const fastest = readAll
     .filter((b) => b.started_on && b.finished_on)
-    .map((b) => ({ b, days: Math.max(1, Math.round((Date.parse(b.finished_on!) - Date.parse(b.started_on!)) / 86_400_000)) }))
+    .map((b) => ({ b, days: daysTaken(b) }))
     .sort((a, b) => a.days - b.days)[0] ?? null;
   const authorCounts = new Map<string, number>();
   readAll.forEach((b) => b.authors.split(',').map((a) => a.trim()).filter(Boolean).forEach((a) => authorCounts.set(a, (authorCounts.get(a) ?? 0) + 1)));
@@ -160,7 +169,7 @@ function moreStats(books: LibraryBook[], finished: LibraryBook[], sessions: Sess
   readAll.forEach((b) => b.year && decades.set(Math.floor(b.year / 10) * 10, (decades.get(Math.floor(b.year / 10) * 10) ?? 0) + 1));
   const ratings = [1, 2, 3, 4, 5, 6].map((n) => readAll.filter((b) => b.rating !== null && Math.ceil(b.rating) === n).length);
   const booksByMonth = Array.from({ length: 12 }, () => 0);
-  finished.forEach((b) => (booksByMonth[new Date(b.finished_on!).getMonth()] += 1));
+  finished.forEach((b) => (booksByMonth[parseDay(b.finished_on!).getMonth()] += 1));
   const weekdays = Array.from({ length: 7 }, () => 0);
   sessions.forEach((x) => {
     const d = new Date(x.created_at);
@@ -190,9 +199,10 @@ function moreStats(books: LibraryBook[], finished: LibraryBook[], sessions: Sess
 export async function friendsBooksThisYear(userId: string, year = new Date().getFullYear()) {
   const follows = unwrap(await supabase.from('follows').select('followee_id').eq('follower_id', userId).eq('status', 'accepted').limit(200));
   const ids = [userId, ...follows.map((f) => f.followee_id)];
-  const rows = unwrap(
-    await supabase.from('user_books').select('user_id').in('user_id', ids).eq('status', 'read').gte('finished_on', `${year}-01-01`).lte('finished_on', `${year}-12-31`).limit(10000),
-  );
+  const parts = await Promise.all(chunks(ids).map((some) => allRows<{ user_id: string }>((from, to) =>
+    supabase.from('user_books').select('user_id').in('user_id', some).eq('status', 'read').gte('finished_on', `${year}-01-01`).lte('finished_on', `${year}-12-31`).order('id').range(from, to),
+  )));
+  const rows = parts.flat();
   const counts = new Map<string, number>(ids.map((id) => [id, 0]));
   rows.forEach((r) => counts.set(r.user_id, (counts.get(r.user_id) ?? 0) + 1));
   const profiles = unwrap(await supabase.from('profiles').select('id, username, display_name, avatar_url').in('id', ids));

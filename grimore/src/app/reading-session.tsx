@@ -49,15 +49,25 @@ export default function ReadingSession() {
   const save = useMutation({
     mutationFn: (seconds: number) => logReadingSession(s.bookId, seconds),
     onSuccess: (r, seconds) => {
+      s.finish();
       setDone({ secs: seconds, today: r.minutesToday, book: r.minutesBook });
       void refreshLibrary(qc);
     },
-    onError: (e) => toast(toAppError(e).message),
+    // Not saved (no connection, say): the session stays paused, so Finish can be tried again.
+    onError: (e) => {
+      const err = toAppError(e);
+      if (err.code === 'daily_reading_limit') s.finish();
+      toast(err.message);
+    },
   });
 
   const finish = () => {
-    const total = s.finish();
-    if (total < 30) return toast('Under 30 seconds, so it was not saved');
+    const total = elapsed(useReadingSession.getState());
+    if (total < 30) {
+      s.finish();
+      return toast('Under 30 seconds, so it was not saved');
+    }
+    s.pause();
     save.mutate(total);
   };
 

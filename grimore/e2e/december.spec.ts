@@ -48,7 +48,9 @@ test.describe('@mock December fixes', () => {
     const target = page.getByTestId(`log-day-${day(-2)}`);
     await target.getByText('+ Add reading').click();
     await target.getByRole('button', { name: 'Save' }).click();
-    await expect.poll(() => writes.find((w) => w.path === 'reading_sessions' && w.method === 'POST')?.body).toMatchObject({ pages_read: 20, created_at: `${day(-2)}T12:00:00Z` });
+    await expect.poll(() => writes.find((w) => w.path === 'reading_sessions' && w.method === 'POST')?.body).toMatchObject({ start_page: 0, end_page: 20, created_at: `${day(-2)}T12:00:00Z` });
+    // pages_read is a generated column: the database refuses any write to it.
+    expect(writes.find((w) => w.path === 'reading_sessions' && w.method === 'POST')?.body).not.toHaveProperty('pages_read');
     // Today cannot be back-filled; older than a week neither.
     await expect(page.getByTestId(`log-day-${day(0)}`).getByText('+ Add reading')).toHaveCount(0);
     await expect(page.getByTestId(`log-day-${day(-10)}`).getByText('+ Add reading')).toHaveCount(0);

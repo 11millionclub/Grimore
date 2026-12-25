@@ -100,16 +100,25 @@ export default function ReadingLog() {
                   {dayLabel(day, today)}
                 </Text>
                 <Text variant="small" tone={total > 0 ? 'ink' : 'faint'}>
-                  {total > 0 ? `${total} pages` : 'No reading'}
+                  {total > 0 ? `${total} ${total === 1 ? 'page' : 'pages'}` : 'No reading'}
                 </Text>
               </View>
               {list.map((s) => (
                 <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: 18 }}>
-                  <Text variant="small" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
-                    {s.book.title} · {s.pages} p.{s.note === 'Added later' ? ' · added later' : ''}
-                  </Text>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text variant="small" tone="muted" numberOfLines={1}>
+                      {s.book.title}
+                      {s.pages ? ` · ${s.pages} p.` : ''}
+                      {s.note === 'Added later' ? ' · added later' : ''}
+                    </Text>
+                    {s.note && s.note !== 'Added later' ? (
+                      <Text variant="caption" tone="faint" numberOfLines={3}>
+                        {s.note}
+                      </Text>
+                    ) : null}
+                  </View>
                   {i <= MAX_BACKFILL_DAYS ? (
-                    <IconBtn label={`Remove ${s.pages} pages of ${s.book.title}`} size={32} onPress={() => remove.mutate(s.id)}>
+                    <IconBtn label={s.pages ? `Remove ${s.pages} pages of ${s.book.title}` : `Remove your note on ${s.book.title}`} size={32} onPress={() => remove.mutate(s.id)}>
                       <TrashIcon size={15} color={colors.muted} />
                     </IconBtn>
                   ) : null}

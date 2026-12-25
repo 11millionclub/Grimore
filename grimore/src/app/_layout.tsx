@@ -190,13 +190,16 @@ function InviteRedeemer() {
     let cancelled = false;
     void pendingInvite.get().then(async (code) => {
       if (!code || cancelled) return;
-      await pendingInvite.clear();
       try {
         const r = await redeemInvite(code);
+        await pendingInvite.clear();
         void queryClient.invalidateQueries({ queryKey: ['wallet'] });
         toast(`Invite accepted: +${r.points} points`);
       } catch (e) {
-        toast(toAppError(e).message);
+        const err = toAppError(e);
+        if (err.code === 'network') return; // keep the code and try again next time
+        await pendingInvite.clear();
+        toast(err.message);
       }
     });
     return () => {
